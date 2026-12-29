@@ -1,0 +1,6 @@
+{
+  "name": "RouteRiddle",
+  "description": "An interactive path-finding puzzle gaming platform featuring graph-based route validation, multi-tier challenges, progression, and competitive rankings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
