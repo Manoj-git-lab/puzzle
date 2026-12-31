@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Play, RefreshCw, Trophy, WifiOff } from 'lucide-react';
-import { PathDrawingLoader, ScrollReveal } from '../components/Motion';
+import { PathDrawingLoader, ScrollReveal } from '../components/effects/Motion';
 import { GlassButton, PlayerAvatar, StarRating } from '../components/UI';
 import { formatTime } from '../game/engine';
 import { PUZZLE_LEVELS } from '../game/levels';

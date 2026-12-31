@@ -1,39 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useEffectiveReducedMotion } from '../../lib/useEffectiveReducedMotion';
+
+export { useEffectiveReducedMotion };
 
 const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-/**
- * Honors both the OS prefers-reduced-motion setting and the in-app
- * Motion dropdown (html.reduce-motion / html.force-motion).
- */
-export function useEffectiveReducedMotion(): boolean {
-  const osReduced = useReducedMotion();
-  const [clsState, setClsState] = useState<'default' | 'reduce' | 'force'>(() => {
-    if (typeof document === 'undefined') return 'default';
-    if (document.documentElement.classList.contains('reduce-motion')) return 'reduce';
-    if (document.documentElement.classList.contains('force-motion')) return 'force';
-    return 'default';
-  });
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const html = document.documentElement;
-    const sync = () => {
-      if (html.classList.contains('reduce-motion')) setClsState('reduce');
-      else if (html.classList.contains('force-motion')) setClsState('force');
-      else setClsState('default');
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(html, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
-
-  if (clsState === 'reduce') return true;
-  if (clsState === 'force') return false;
-  return Boolean(osReduced);
-}
 
 /** Latches true once the intro closes so hero entrances play strictly once after intro. */
 function useStartOnceAfterIntro(introOpen: boolean): boolean {
@@ -198,9 +169,9 @@ export function HeroHeadlineReveal({
                 transition={{ duration: 0.6, delay: 0.46, ease: EASE_SMOOTH }}
               >
                 {/* Soft glowing horizontal path trail */}
-                <span className="absolute right-[3px] top-1/2 -translate-y-1/2 h-[3px] w-20 sm:w-28 rounded-full bg-gradient-to-r from-transparent via-[#398BFF]/75 to-[#FFFFFF]" />
+                <span className="absolute right-[3px] top-1/2 -translate-y-1/2 h-[3px] w-20 sm:w-28 rounded-full bg-gradient-to-r from-transparent via-[#7C5CFF]/80 to-[#22D3EE]" />
                 {/* Crisp glowing leading spark cursor */}
-                <span className="absolute right-0 top-[6%] bottom-[6%] w-[3.5px] rounded-full bg-gradient-to-b from-[#20C997] via-[#FFFFFF] to-[#1769FF] shadow-[0_0_12px_2px_rgba(57,139,255,0.85)]" />
+                <span className="absolute right-0 top-[6%] bottom-[6%] w-[3.5px] rounded-full bg-gradient-to-b from-[#22D3EE] via-[#FFFFFF] to-[#7C5CFF] shadow-[0_0_12px_2px_rgba(34,211,238,0.8)]" />
               </motion.span>
             </motion.span>
           </span>
@@ -255,7 +226,7 @@ export function HeroHeadlineReveal({
                 ].map((paw, idx) => (
                   <motion.span
                     key={idx}
-                    className="inline-flex text-[#1769FF] dark:text-[#398BFF] will-change-transform"
+                    className="inline-flex text-[#7C5CFF] dark:text-[#22D3EE] will-change-transform"
                     initial={{ opacity: 0, scale: 0.4, y: paw.offsetY + 4, rotate: paw.rotate }}
                     animate={
                       started

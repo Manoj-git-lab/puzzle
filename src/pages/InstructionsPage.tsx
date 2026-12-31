@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Play, RotateCcw } from 'lucide-react';
-import { MazeBoard } from '../components/MazeBoard';
-import { ScrollReveal, useInViewport } from '../components/Motion';
+import { MazeBoard } from '../components/boards/MazeBoard';
+import { ScrollReveal, useInViewport } from '../components/effects/Motion';
 import { GlassButton } from '../components/UI';
 import {
   areOrthogonallyAdjacent,

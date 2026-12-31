@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Lock, Play, Search, Sparkles } from 'lucide-react';
-import { AnimalCharacter } from '../components/AnimalCharacters';
-import { ScrollReveal } from '../components/Motion';
+import { AnimalCharacter } from '../components/art/AnimalCharacters';
+import { ScrollReveal } from '../components/effects/Motion';
 import { GlassButton, StarRating, TiltCard } from '../components/UI';
 import { getAnimalStory } from '../game/animalStories';
 import { getDailyBonusLevel, isLevelUnlocked, PUZZLE_LEVELS } from '../game/levels';

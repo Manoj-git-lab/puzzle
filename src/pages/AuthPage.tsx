@@ -10,7 +10,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
-import { ActionButtonState } from '../components/Motion';
+import { ActionButtonState } from '../components/effects/Motion';
 import { GlassButton, RouteRiddleLogo } from '../components/UI';
 import { auth, googleProvider } from '../lib/firebase';
 import { PageRoute, UserProfile } from '../game/types';

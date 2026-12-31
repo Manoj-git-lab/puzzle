@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { isEffectiveReducedMotion } from '../lib/useEffectiveReducedMotion';
 
 export type CircleActionVariant = 'undo' | 'reset' | 'hint';
 
@@ -17,13 +18,6 @@ interface GameActionCircleButtonProps {
   children: React.ReactNode;
 }
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  const root = document.documentElement;
-  if (root.classList.contains('reduce-motion')) return true;
-  if (root.classList.contains('force-motion')) return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /**
  * Icon-only 52px circular game action button for Undo, Reset, and Hint.
@@ -67,7 +61,7 @@ export function GameActionCircleButton({
   }, [disabled, clearTimers]);
 
   const spawnRipple = useCallback((clientX: number, clientY: number, el: HTMLButtonElement) => {
-    if (prefersReducedMotion()) return;
+    if (isEffectiveReducedMotion()) return;
     const rect = el.getBoundingClientRect();
     const x = clientX > 0 ? clientX - rect.left : rect.width / 2;
     const y = clientY > 0 ? clientY - rect.top : rect.height / 2;
@@ -81,7 +75,7 @@ export function GameActionCircleButton({
   }, []);
 
   const triggerPulse = useCallback(() => {
-    if (prefersReducedMotion()) return;
+    if (isEffectiveReducedMotion()) return;
     setPulsing(false);
     // Restart animation cleanly on rapid repeated clicks
     requestAnimationFrame(() => {

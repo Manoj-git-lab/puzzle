@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Mail, Send, Star } from 'lucide-react';
-import { ScrollReveal } from '../components/Motion';
+import { ScrollReveal } from '../components/effects/Motion';
 import { GlassButton } from '../components/UI';
 import { FAQ_ITEMS } from '../game/data';
 

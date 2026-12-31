@@ -11,6 +11,9 @@ const __dirname = path.dirname(__filename);
 
 // Read public Firebase project ID for stateless ID token verification (no IAM required).
 function readProjectId(): string {
+  if (typeof process.env.FIREBASE_PROJECT_ID === 'string' && process.env.FIREBASE_PROJECT_ID.trim()) {
+    return process.env.FIREBASE_PROJECT_ID.trim();
+  }
   try {
     const raw = fs.readFileSync(path.join(__dirname, 'firebase-applet-config.json'), 'utf8');
     const parsed = JSON.parse(raw) as { projectId?: string };
@@ -43,8 +46,29 @@ async function startServer() {
   const app = express();
   const isProd = process.env.NODE_ENV === 'production';
 
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '128kb' }));
+
+  const RATE_WINDOW_MS = 60_000;
+  const RATE_MAX_REQUESTS = 60;
+  const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+  function isRateLimited(ip: string): boolean {
+    const now = Date.now();
+    if (rateBuckets.size > 500) {
+      for (const [key, bucket] of rateBuckets.entries()) {
+        if (bucket.resetAt <= now) rateBuckets.delete(key);
+      }
+    }
+    const existing = rateBuckets.get(ip);
+    if (!existing || existing.resetAt <= now) {
+      rateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+      return false;
+    }
+    existing.count += 1;
+    return existing.count > RATE_MAX_REQUESTS;
+  }
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
@@ -52,6 +76,12 @@ async function startServer() {
 
   // Server-side route validation & score recalculation for both live completions and guest migration.
   app.post('/api/verify-routes', async (req: Request, res: Response) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (isRateLimited(clientIp)) {
+      res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
+      return;
+    }
+
     const caller = await verifyCallerToken(req);
     if (!caller) {
       res.status(401).json({ error: 'Please sign in to verify routes.' });
@@ -61,6 +91,19 @@ async function startServer() {
     const rawRuns = (req.body as { runs?: unknown })?.runs;
     if (!Array.isArray(rawRuns) || rawRuns.length === 0 || rawRuns.length > 100) {
       res.status(400).json({ error: 'Provide between 1 and 100 puzzle runs to verify.' });
+      return;
+    }
+
+    const hasInvalidEntry = rawRuns.some(
+      (entry) =>
+        !entry ||
+        typeof entry !== 'object' ||
+        Array.isArray(entry) ||
+        typeof (entry as { levelId?: unknown }).levelId !== 'string' ||
+        (entry as { levelId: string }).levelId.trim().length === 0
+    );
+    if (hasInvalidEntry) {
+      res.status(400).json({ error: 'Each puzzle run must be an object with a valid levelId.' });
       return;
     }
 

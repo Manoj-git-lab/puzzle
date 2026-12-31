@@ -12,8 +12,10 @@ import {
   Layers,
   Loader2,
   Menu,
+  Moon,
   Shield,
   Star,
+  Sun,
   Target,
   X,
   XCircle,
@@ -28,7 +30,7 @@ import {
   ToastMessage,
   UserProfile,
 } from '../game/types';
-import { ActionButtonState, PawPrintTrail } from './Motion';
+import { ActionButtonState, PawPrintTrail } from './effects/Motion';
 
 /** Slowly floating blue orbs, translucent bubbles, and geometric rings behind glass surfaces */
 export function AmbientGlassBackground() {
@@ -503,6 +505,57 @@ export function AchievementIcon({
   }
 }
 
+function ThemeToggleButton({
+  theme,
+  onToggle,
+  testId,
+}: {
+  theme: 'light' | 'dark';
+  onToggle: () => void;
+  testId: string;
+}) {
+  const isDark = theme === 'dark';
+  const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+
+  return (
+    <div className="relative group shrink-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        data-testid={testId}
+        title={label}
+        aria-label={label}
+        aria-pressed={isDark}
+        className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full rr-glass-control text-[#102447] dark:text-[#F5F7FF] hover:text-[#1769FF] dark:hover:text-[#5DA6FF] hover:border-[#1769FF]/45 dark:hover:border-[#398BFF]/60 focus-visible:outline-2 focus-visible:outline-[#1769FF] dark:focus-visible:outline-[#398BFF] focus-visible:outline-offset-2 cursor-pointer overflow-hidden"
+      >
+        <span className="sr-only">{label}</span>
+        <Sun
+          aria-hidden="true"
+          className={`w-[18px] h-[18px] text-[#1769FF] dark:text-[#FBBF24] transition-all duration-200 ${
+            isDark
+              ? 'opacity-100 rotate-0 scale-100'
+              : 'opacity-0 -rotate-90 scale-50 absolute'
+          }`}
+        />
+        <Moon
+          aria-hidden="true"
+          className={`w-[18px] h-[18px] text-[#102447] dark:text-[#DCEBFF] transition-all duration-200 ${
+            isDark
+              ? 'opacity-0 rotate-90 scale-50 absolute'
+              : 'opacity-100 rotate-0 scale-100'
+          }`}
+        />
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute right-0 top-full mt-2 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-[#102447] text-white dark:bg-[#F5F7FF] dark:text-[#080D1B] shadow-lg opacity-0 -translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 z-50"
+      >
+        {label}
+      </span>
+    </div>
+  );
+}
+
 export function Navbar({
   currentRoute,
   onNavigate,
@@ -510,6 +563,8 @@ export function Navbar({
   guestActive = false,
   onLogOut,
   language,
+  theme,
+  onToggleTheme,
 }: {
   currentRoute: PageRoute;
   onNavigate: (route: PageRoute, opts?: { authMode?: 'login' | 'signup' }) => void;
@@ -517,6 +572,8 @@ export function Navbar({
   guestActive?: boolean;
   onLogOut?: () => void;
   language: LanguageCode;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const t = I18N[language];
@@ -536,7 +593,7 @@ export function Navbar({
 
   return (
     <div className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pointer-events-none">
-      <header className="pointer-events-auto max-w-7xl mx-auto rr-glass-nav rounded-2xl px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+      <header className="pointer-events-auto max-w-7xl mx-auto rr-glass-nav rounded-2xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
@@ -586,8 +643,13 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Zone 3: Auth / Dashboard / Log Out actions */}
+        {/* Zone 3: Theme toggle + Auth / Dashboard / Log Out actions */}
         <div className="hidden md:flex items-center gap-2 shrink-0">
+          <ThemeToggleButton
+            theme={theme}
+            onToggle={onToggleTheme}
+            testId="theme-toggle-desktop"
+          />
           {profile.isAuthenticated ? (
             <>
               <button
@@ -655,16 +717,23 @@ export function Navbar({
           )}
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl rr-glass-control text-[#102447] dark:text-[#F5F7FF] shrink-0"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        {/* Mobile theme toggle + menu button */}
+        <div className="flex md:hidden items-center gap-2 shrink-0">
+          <ThemeToggleButton
+            theme={theme}
+            onToggle={onToggleTheme}
+            testId="theme-toggle-mobile"
+          />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl rr-glass-control text-[#102447] dark:text-[#F5F7FF] shrink-0 cursor-pointer"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </header>
 
       {/* Mobile glass drawer */}
@@ -862,7 +931,7 @@ export function ToastStack({
                 type="button"
                 onClick={() => onDismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className="text-[#637795] hover:text-[#102447] dark:hover:text-white p-0.5 shrink-0 cursor-pointer"
+                className="text-[#637795] hover:text-[#102447] dark:hover:text-white min-w-[32px] min-h-[32px] -m-1.5 inline-flex items-center justify-center rounded-lg shrink-0 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

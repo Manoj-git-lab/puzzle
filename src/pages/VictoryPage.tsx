@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Heart, Home, RotateCcw, Sparkles, Star } from 'lucide-react';
-import { AnimalAnimState, AnimalCharacter } from '../components/AnimalCharacters';
-import { BiomeAmbientLayer, BIOME_FRAME_CLASSES } from '../components/BiomeDecor';
+import { AnimalAnimState, AnimalCharacter } from '../components/art/AnimalCharacters';
+import { BiomeAmbientLayer, BIOME_FRAME_CLASSES } from '../components/art/BiomeDecor';
 import { GlassButton } from '../components/UI';
-import { VictoryConfetti } from '../components/VictoryConfetti';
+import { VictoryConfetti } from '../components/effects/VictoryConfetti';
 import { AnimalStory, getAnimalStory } from '../game/animalStories';
 import { formatTime } from '../game/engine';
 import { PageRoute, VictorySnapshot } from '../game/types';
@@ -66,7 +66,7 @@ export function VictoryPage({
       <VictoryConfetti active={true} />
 
       <div
-        className={`relative z-10 w-full max-w-xl rounded-[2rem] border bg-gradient-to-br ${BIOME_FRAME_CLASSES[story.biome]} backdrop-blur-2xl shadow-[0_32px_80px_-22px_rgba(32,201,151,0.34)] p-5 sm:p-7 animate-rr-fade-up text-center overflow-hidden`}
+        className={`relative z-10 w-full max-w-xl rounded-[2rem] border bg-gradient-to-br ${BIOME_FRAME_CLASSES[story.biome]} backdrop-blur-[18px] shadow-[0_30px_72px_-22px_rgba(32,201,151,0.34),inset_0_1px_0_rgba(255,255,255,0.92)] dark:shadow-[0_30px_72px_-22px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] p-5 sm:p-7 animate-rr-fade-up text-center overflow-hidden`}
         style={{ borderColor: story.theme.borderTint }}
       >
         <BiomeAmbientLayer biome={story.biome} />
@@ -84,7 +84,7 @@ export function VictoryPage({
           </h1>
 
           {/* Scenic Animated Reunion Hug Stage */}
-          <div className="mt-4 relative rounded-3xl bg-white/75 dark:bg-[#0D162B]/72 border border-white/90 dark:border-white/10 px-6 py-6 flex items-center justify-center overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
+          <div className="mt-4 relative rounded-3xl bg-white/75 dark:bg-[#0D162B]/72 border border-white/90 dark:border-white/10 px-6 py-6 flex items-center justify-center overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
             {/* Warm glowing hug aura behind the reunited pair */}
             <motion.div
               aria-hidden="true"

@@ -5,7 +5,7 @@ const STORAGE_KEY = 'routeriddle_state_v1';
 const GUEST_ACTIVE_KEY = 'routeriddle_guest_active_v1';
 const GUEST_PROGRESS_KEY = 'routeriddle_guest_progress_v1';
 const ACCOUNT_CACHE_PREFIX = 'routeriddle_verified_acct_v1_';
-const THEME_MIGRATION_KEY = 'routeriddle_glass_light_v2';
+const THEME_MIGRATION_KEY = 'routeriddle_light_default_v1';
 
 export interface GuestProgressSnapshot {
   progress: Record<string, LevelProgress>;
@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   musicEnabled: false,
   theme: 'light',
-  motion: 'system',
+  motion: 'full',
   language: 'en',
   highContrastNodes: false,
   showGridCoords: false,
@@ -139,7 +139,10 @@ export function clearVerifiedAccountSnapshot(uid: string): void {
 export function loadPersistedState(): PersistedState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialState();
+    if (!raw) {
+      window.localStorage.setItem(THEME_MIGRATION_KEY, '1');
+      return createInitialState();
+    }
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const base = createInitialState();
     const migrated = window.localStorage.getItem(THEME_MIGRATION_KEY) === '1';
@@ -151,6 +154,7 @@ export function loadPersistedState(): PersistedState {
       nextSettings.theme = 'light';
       window.localStorage.setItem(THEME_MIGRATION_KEY, '1');
     }
+    nextSettings.motion = nextSettings.motion === 'reduced' ? 'reduced' : 'full';
     return {
       profile: {
         ...base.profile,
@@ -176,6 +180,7 @@ export function loadPersistedState(): PersistedState {
 export function savePersistedState(state: PersistedState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(THEME_MIGRATION_KEY, '1');
   } catch {
     // Ignore storage quota errors gracefully
   }

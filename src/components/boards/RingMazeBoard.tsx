@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { RotateCcw, RotateCw } from 'lucide-react';
-import { AnimalCharacter } from './AnimalCharacters';
-import { FortressKeepIcon } from './NewModeArt';
-import { getAnimalStory } from '../game/animalStories';
-import { edgeKey, nodeKey, parseNodeKey } from '../game/engine';
-import { isRingEdgeBlockedAtStep } from '../game/solvers';
-import { PuzzleLevel } from '../game/types';
+import { AnimalCharacter } from '../art/AnimalCharacters';
+import { FortressKeepIcon } from '../art/NewModeArt';
+import { getAnimalStory } from '../../game/animalStories';
+import { edgeKey, nodeKey, parseNodeKey } from '../../game/engine';
+import { isRingEdgeBlockedAtStep } from '../../game/solvers';
+import { PuzzleLevel } from '../../game/types';
 
 interface RingMazeBoardProps {
   level: PuzzleLevel;

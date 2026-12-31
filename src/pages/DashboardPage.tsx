@@ -9,7 +9,7 @@ import {
   User,
   Zap,
 } from 'lucide-react';
-import { ScrollReveal } from '../components/Motion';
+import { ScrollReveal } from '../components/effects/Motion';
 import {
   AchievementIcon,
   GlassButton,

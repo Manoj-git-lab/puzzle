@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, FastForward, Heart } from 'lucide-react';
-import { AnimalStory } from '../game/animalStories';
-import { PuzzleLevel } from '../game/types';
-import { AnimalCharacter } from './AnimalCharacters';
-import { BiomeAmbientLayer, BIOME_FRAME_CLASSES } from './BiomeDecor';
-import { GlassButton } from './UI';
+import { AnimalStory } from '../../game/animalStories';
+import { PuzzleLevel } from '../../game/types';
+import { AnimalCharacter } from '../art/AnimalCharacters';
+import { BiomeAmbientLayer, BIOME_FRAME_CLASSES } from '../art/BiomeDecor';
+import { GlassButton } from '../UI';
 
 interface LevelIntroModalProps {
   level: PuzzleLevel;
@@ -48,7 +48,7 @@ export function LevelIntroModal({ level, story, onStart, onSkip }: LevelIntroMod
         initial={{ opacity: 0, y: 14, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className={`relative w-full max-w-lg rounded-[32px] overflow-hidden border bg-gradient-to-br ${BIOME_FRAME_CLASSES[story.biome]} shadow-[0_32px_80px_-20px_rgba(16,36,71,0.42)] backdrop-blur-2xl`}
+        className={`relative w-full max-w-lg rounded-[32px] overflow-hidden border bg-gradient-to-br ${BIOME_FRAME_CLASSES[story.biome]} shadow-[0_30px_72px_-20px_rgba(16,36,71,0.4),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-[18px]`}
         style={{ borderColor: story.theme.borderTint }}
       >
         <BiomeAmbientLayer biome={story.biome} />

@@ -10,14 +10,14 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import { AnimalCharacter } from '../components/AnimalCharacters';
+import { AnimalCharacter } from '../components/art/AnimalCharacters';
 import {
   HeroDescriptionReveal,
   HeroEyebrowReveal,
   HeroHeadlineReveal,
   ScrollWordHeading,
-} from '../components/HeroWordAnimations';
-import { ScrollReveal, useInViewport } from '../components/Motion';
+} from '../components/effects/HeroWordAnimations';
+import { ScrollReveal, useInViewport } from '../components/effects/Motion';
 import { GlassButton, SafeImage, StarRating, TiltCard } from '../components/UI';
 import { getAnimalStory } from '../game/animalStories';
 import { ASSETS } from '../game/data';
@@ -272,13 +272,12 @@ export function LandingPage({
                               width="64"
                               height="64"
                               rx="16"
-                              fill="#FFEFF2"
-                              stroke="rgba(240,82,101,0.65)"
+                              className="fill-[#FFEFF2] dark:fill-[#2C1520] stroke-[#F05265]/65 dark:stroke-[#FF6B7D]/80"
                               strokeWidth="2.5"
                             />
                             <path
                               d={`M${cx - 12} ${cy - 12} L${cx + 12} ${cy + 12} M${cx + 12} ${cy - 12} L${cx - 12} ${cy + 12}`}
-                              stroke="#F05265"
+                              className="stroke-[#F05265] dark:stroke-[#FF6B7D]"
                               strokeWidth="4"
                               strokeLinecap="round"
                             />
@@ -294,29 +293,16 @@ export function LandingPage({
                             width="64"
                             height="64"
                             rx="16"
-                            fill={
+                            className={
                               isStart
-                                ? '#20C997'
+                                ? 'fill-[#20C997] dark:fill-[#143D32] stroke-white dark:stroke-[#2DD4A7]'
                                 : isEnd
                                   ? inTrace
-                                    ? '#20C997'
-                                    : '#E8F2FF'
+                                    ? 'fill-[#20C997] dark:fill-[#123A32] stroke-white dark:stroke-[#2DD4A7]'
+                                    : 'fill-[#E8F2FF] dark:fill-[#0F273B] stroke-[#1769FF] dark:stroke-[#4FA3FF]'
                                   : inTrace
-                                    ? '#1769FF'
-                                    : '#FFFFFF'
-                            }
-                            stroke={
-                              isHead
-                                ? '#1769FF'
-                                : isEnd
-                                  ? inTrace
-                                    ? '#FFFFFF'
-                                    : '#1769FF'
-                                  : isStart
-                                    ? '#FFFFFF'
-                                    : inTrace
-                                      ? '#DCEBFF'
-                                      : '#DCEBFF'
+                                    ? 'fill-[#1769FF] dark:fill-[#2563EB] stroke-[#DCEBFF] dark:stroke-[#7CC4FF]'
+                                    : 'fill-white dark:fill-[#13203A] stroke-[#DCEBFF] dark:stroke-white/14'
                             }
                             strokeWidth={isHead || isEnd || isStart ? '3' : '2'}
                           />
@@ -325,7 +311,13 @@ export function LandingPage({
                               x={cx}
                               y={cy + 8}
                               textAnchor="middle"
-                              fill={isStart || (isEnd && inTrace) ? '#04241A' : '#1769FF'}
+                              className={
+                                isStart
+                                  ? 'fill-[#04241A] dark:fill-[#2DD4A7]'
+                                  : isEnd && inTrace
+                                    ? 'fill-[#04241A] dark:fill-[#2DD4A7]'
+                                    : 'fill-[#1769FF] dark:fill-[#4FA3FF]'
+                              }
                               fontSize="22"
                               fontWeight="700"
                               fontFamily="JetBrains Mono, monospace"
@@ -338,7 +330,11 @@ export function LandingPage({
                               cx={cx}
                               cy={cy}
                               r={inTrace ? '6' : '4'}
-                              fill={inTrace ? '#FFFFFF' : '#A9C4EB'}
+                              className={
+                                inTrace
+                                  ? 'fill-white'
+                                  : 'fill-[#A9C4EB] dark:fill-[#4B648E]'
+                              }
                             />
                           )}
                         </g>
@@ -404,7 +400,7 @@ export function LandingPage({
                   <button
                     type="button"
                     onClick={onStartPlaying}
-                    className="text-xs font-bold text-[#1769FF] dark:text-[#398BFF] hover:underline cursor-pointer"
+                    className="min-h-[32px] py-1.5 -my-1.5 inline-flex items-center text-xs font-bold text-[#1769FF] dark:text-[#398BFF] hover:underline cursor-pointer"
                   >
                     Play Now →
                   </button>

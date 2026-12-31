@@ -1,12 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Box, Layers } from 'lucide-react';
-import { AnimalCharacter } from './AnimalCharacters';
-import { CatGuardIcon, CheeseFoodIcon, HoneycombHiveIcon, IglooIcon, KeyBadgeIcon, PortalBadgeIcon } from './NewModeArt';
-import { getAnimalStory } from '../game/animalStories';
-import { edgeKey, nodeKey, parseNodeKey } from '../game/engine';
-import { canCollectKeyAtMask, collectKeysAtNode, getGuardPositionAtStep } from '../game/solvers';
-import { PuzzleLevel } from '../game/types';
+import { AnimalCharacter } from '../art/AnimalCharacters';
+import { CatGuardIcon, CheeseFoodIcon, HoneycombHiveIcon, IglooIcon, KeyBadgeIcon, PortalBadgeIcon } from '../art/NewModeArt';
+import { getAnimalStory } from '../../game/animalStories';
+import { edgeKey, nodeKey, parseNodeKey } from '../../game/engine';
+import { canCollectKeyAtMask, collectKeysAtNode, getGuardPositionAtStep } from '../../game/solvers';
+import { PuzzleLevel } from '../../game/types';
 
 interface WallMazeBoardProps {
   level: PuzzleLevel;

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { User as FirebaseUser, onAuthStateChanged, signOut } from 'firebase/auth';
-import { PathDrawingLoader, useGlobalButtonRipple, usePageVisibilityPause } from './components/Motion';
-import { PlayGateModal } from './components/PlayGateModal';
+import { PathDrawingLoader, useGlobalButtonRipple, usePageVisibilityPause } from './components/effects/Motion';
+import { PlayGateModal } from './components/modals/PlayGateModal';
 import { AmbientGlassBackground, Footer, Navbar, ToastStack } from './components/UI';
 import { auth, formatFirebaseErrorMessage, testConnection } from './lib/firebase';
 import { useOnlineStatus } from './lib/useOnlineStatus';
@@ -14,6 +14,7 @@ import {
   syncVerifiedAccountToFirestore,
   verifyRoutesOnServer,
 } from './lib/cloudSync';
+import { getAnimalStory } from './game/animalStories';
 import { audioEngine } from './game/audio';
 import { mergeLevelProgress } from './game/engine';
 import {
@@ -52,39 +53,44 @@ import {
   UserProfile,
   VictorySnapshot,
 } from './game/types';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 import { LandingPage } from './pages/LandingPage';
 
-// Lazy-load secondary pages and the story intro to keep initial bundle lean
-const CinematicIntro = lazy(() =>
-  import('./components/CinematicIntro').then((m) => ({ default: m.CinematicIntro }))
+// Lazy-load secondary pages and the story intro with retry/reload recovery for stale chunks
+const CinematicIntro = lazyWithRetry(() =>
+  import('./components/modals/CinematicIntro').then((m) => ({ default: m.CinematicIntro }))
 );
-const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
-const AchievementsPage = lazy(() =>
+const AboutPage = lazyWithRetry(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const AchievementsPage = lazyWithRetry(() =>
   import('./pages/AchievementsPage').then((m) => ({ default: m.AchievementsPage }))
 );
-const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
-const DashboardPage = lazy(() =>
+const AuthPage = lazyWithRetry(() =>
+  import('./pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const DashboardPage = lazyWithRetry(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
-const GameplayPage = lazy(() =>
+const GameplayPage = lazyWithRetry(() =>
   import('./pages/GameplayPage').then((m) => ({ default: m.GameplayPage }))
 );
-const InstructionsPage = lazy(() =>
+const InstructionsPage = lazyWithRetry(() =>
   import('./pages/InstructionsPage').then((m) => ({ default: m.InstructionsPage }))
 );
-const LeaderboardPage = lazy(() =>
+const LeaderboardPage = lazyWithRetry(() =>
   import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage }))
 );
-const LevelsPage = lazy(() =>
+const LevelsPage = lazyWithRetry(() =>
   import('./pages/LevelsPage').then((m) => ({ default: m.LevelsPage }))
 );
-const ProfilePage = lazy(() =>
+const ProfilePage = lazyWithRetry(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
-const VictoryPage = lazy(() =>
+const VictoryPage = lazyWithRetry(() =>
   import('./pages/VictoryPage').then((m) => ({ default: m.VictoryPage }))
 );
 
@@ -147,7 +153,8 @@ function describeTarget(target: PendingPlayTarget | null): string | undefined {
   const lvl = getLevelById(target.levelId);
   if (!lvl) return 'the level';
   if (lvl.isDaily) return 'Daily Bonus';
-  return `Level ${lvl.number}: ${lvl.title}`;
+  const story = getAnimalStory(lvl);
+  return `Level ${lvl.number}: ${story?.introTitle || lvl.title}`;
 }
 
 export default function App() {
@@ -515,12 +522,14 @@ export default function App() {
     const html = document.documentElement;
     if (state.settings.theme === 'dark') {
       html.classList.add('dark');
+      html.style.colorScheme = 'dark';
     } else {
       html.classList.remove('dark');
+      html.style.colorScheme = 'light';
     }
     html.classList.remove('reduce-motion', 'force-motion');
     if (state.settings.motion === 'reduced') html.classList.add('reduce-motion');
-    if (state.settings.motion === 'full') html.classList.add('force-motion');
+    else html.classList.add('force-motion');
 
     audioEngine.setSoundEnabled(state.settings.soundEnabled);
     audioEngine.setAmbientEnabled(state.settings.musicEnabled);
@@ -927,18 +936,8 @@ export default function App() {
   ).map((l) => l.id);
 
   const showFooter = route !== 'play' && route !== 'auth';
-  const prefersReducedMotion =
-    state.settings.motion === 'reduced' ||
-    (state.settings.motion === 'system' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
-  const motionConfigMode =
-    state.settings.motion === 'reduced'
-      ? 'always'
-      : state.settings.motion === 'full'
-        ? 'never'
-        : 'user';
+  const prefersReducedMotion = state.settings.motion === 'reduced';
+  const motionConfigMode = prefersReducedMotion ? 'always' : 'never';
 
   useGlobalButtonRipple(!prefersReducedMotion);
   usePageVisibilityPause();
@@ -947,7 +946,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion={motionConfigMode}>
-    <div className="relative min-h-screen flex flex-col text-[#102447] dark:text-[#F5F7FF] transition-colors duration-300 overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col text-[#0F172A] dark:text-[#F1F5F9] transition-colors duration-300 overflow-x-clip">
       {showIntro && (
         <Suspense fallback={null}>
           <CinematicIntro
@@ -959,6 +958,12 @@ export default function App() {
         </Suspense>
       )}
       <AmbientGlassBackground />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-[#1769FF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
+      >
+        Skip to main content
+      </a>
       <Navbar
         currentRoute={route}
         onNavigate={navigate}
@@ -966,6 +971,12 @@ export default function App() {
         guestActive={guestActive}
         onLogOut={handleLogOut}
         language={state.settings.language}
+        theme={state.settings.theme}
+        onToggleTheme={() =>
+          updateSettings({
+            theme: state.settings.theme === 'dark' ? 'light' : 'dark',
+          })
+        }
       />
 
       {(!isOnline || cloudSyncError) && (
@@ -989,7 +1000,7 @@ export default function App() {
                   type="button"
                   disabled={retryingSync}
                   onClick={() => void handleRetryCloudSync()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1769FF] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1458DB] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#7C5CFF] to-[#0891B2] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-60 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${retryingSync ? 'animate-spin' : ''}`} aria-hidden="true" />
                   <span>{retryingSync ? 'Retrying...' : 'Retry'}</span>
@@ -1012,8 +1023,10 @@ export default function App() {
 
       <AnimatePresence mode="wait">
       <motion.div
+        id="main-content"
+        tabIndex={-1}
         key={route}
-        className="flex-1"
+        className="flex-1 outline-none"
         initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}

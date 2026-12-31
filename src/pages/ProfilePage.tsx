@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Edit3 } from 'lucide-react';
-import { ScrollReveal } from '../components/Motion';
+import { ScrollReveal } from '../components/effects/Motion';
 import { AchievementIcon, GlassButton, PlayerAvatar, StarRating } from '../components/UI';
 import { ACHIEVEMENTS, AVATAR_PRESETS } from '../game/data';
 import { computePlayerStats, evaluateAchievements, formatTime } from '../game/engine';

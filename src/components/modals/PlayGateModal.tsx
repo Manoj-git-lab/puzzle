@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Lock, LogIn, UserCheck, UserPlus, X } from 'lucide-react';
-import { GlassButton, RouteRiddleLogo } from './UI';
+import { GlassButton, RouteRiddleLogo } from '../UI';
 
 export interface PlayGateModalProps {
   open: boolean;

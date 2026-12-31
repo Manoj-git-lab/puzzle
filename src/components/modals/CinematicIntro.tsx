@@ -9,9 +9,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { audioEngine } from '../game/audio';
-import { ASSETS } from '../game/data';
-import { AnimalCharacter } from './AnimalCharacters';
+import { audioEngine } from '../../game/audio';
+import { ASSETS } from '../../game/data';
+import { AnimalCharacter } from '../art/AnimalCharacters';
 
 const TITLE_LETTERS = 'ROUTERIDDLE'.split('');
 const INTRO_MUTED_KEY = 'routeriddle_intro_muted';
@@ -393,7 +393,7 @@ export function CinematicIntro({
     <div
       data-testid="cinematic-intro"
       onPointerMove={handleMouseMove}
-      className={`fixed inset-0 z-[100] overflow-hidden select-none transition-[opacity,transform] ${
+      className={`fixed inset-0 z-[100] overflow-hidden select-none bg-[radial-gradient(ellipse_115%_85%_at_50%_18%,#E8F3FF_0%,#F4F9FF_48%,#FFFFFF_82%,#E6F1FF_100%)] dark:bg-[radial-gradient(ellipse_115%_85%_at_50%_18%,#1644A3_0%,#0A2056_42%,#051130_76%,#02081A_100%)] transition-[opacity,transform] ${
         exiting === 'play'
           ? 'duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-0 scale-[1.06]'
           : exiting === 'howto'
@@ -402,10 +402,6 @@ export function CinematicIntro({
               ? 'duration-250 ease-out opacity-0'
               : 'duration-350 opacity-100 scale-100'
       }`}
-      style={{
-        background:
-          'radial-gradient(ellipse 115% 85% at 50% 18%, #1644A3 0%, #0A2056 42%, #051130 76%, #02081A 100%)',
-      }}
     >
       {/* Background nebula + stars + particles (transform/opacity only) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -430,7 +426,7 @@ export function CinematicIntro({
           {stars.map((star) => (
             <span
               key={star.id}
-              className={`absolute rounded-full bg-white ${
+              className={`absolute rounded-full bg-[#1769FF]/35 dark:bg-white ${
                 reducedMotion ? 'opacity-70' : 'animate-rr-intro-twinkle'
               }`}
               style={{
@@ -480,8 +476,8 @@ export function CinematicIntro({
 
       {/* Top Controls: Mute (remembered) + Skip */}
       <div className="relative z-20 flex items-center justify-between px-4 sm:px-8 pt-4 sm:pt-6">
-        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-[#DCEBFF]/80 uppercase">
-          <Sparkles className="w-3.5 h-3.5 text-[#7CC4FF]" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-[#102447]/80 dark:text-[#DCEBFF]/80 uppercase">
+          <Sparkles className="w-3.5 h-3.5 text-[#1769FF] dark:text-[#7CC4FF]" aria-hidden="true" />
           <span className="hidden sm:inline">RouteRiddle Story</span>
           <span className="sm:hidden">Story</span>
         </div>
@@ -493,16 +489,16 @@ export function CinematicIntro({
             data-testid="intro-mute-btn"
             aria-label={soundOn ? 'Mute story sound' : 'Unmute story sound'}
             aria-pressed={!soundOn}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/12 hover:bg-white/20 border border-white/25 text-white text-xs font-semibold backdrop-blur-md cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/80 hover:bg-white dark:bg-white/12 dark:hover:bg-white/20 border border-[#1769FF]/20 dark:border-white/25 text-[#102447] dark:text-white text-xs font-semibold backdrop-blur-md shadow-sm cursor-pointer"
           >
             {soundOn ? (
               <>
-                <Volume2 className="w-3.5 h-3.5 text-[#7CC4FF]" />
+                <Volume2 className="w-3.5 h-3.5 text-[#1769FF] dark:text-[#7CC4FF]" />
                 <span>Sound On</span>
               </>
             ) : (
               <>
-                <VolumeX className="w-3.5 h-3.5 text-white/75" />
+                <VolumeX className="w-3.5 h-3.5 text-[#526787] dark:text-white/75" />
                 <span>Muted</span>
               </>
             )}
@@ -512,7 +508,7 @@ export function CinematicIntro({
             type="button"
             onClick={handleSkip}
             data-testid="skip-intro-btn"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/12 hover:bg-white/22 border border-white/25 text-white/95 text-xs font-semibold backdrop-blur-md cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/80 hover:bg-white dark:bg-white/12 dark:hover:bg-white/22 border border-[#1769FF]/20 dark:border-white/25 text-[#102447] dark:text-white/95 text-xs font-semibold backdrop-blur-md shadow-sm cursor-pointer"
           >
             <span>Skip</span>
             <FastForward className="w-3.5 h-3.5" />
@@ -543,10 +539,10 @@ export function CinematicIntro({
             </div>
           </div>
 
-          <h1 className="text-[clamp(2rem,6vw,3.6rem)] font-extrabold tracking-[0.08em] leading-none bg-gradient-to-b from-white via-[#E8F2FF] to-[#6FB0FF] bg-clip-text text-transparent">
+          <h1 className="text-[clamp(2rem,6vw,3.6rem)] font-extrabold tracking-[0.08em] leading-none bg-gradient-to-b from-[#102447] via-[#1750BA] to-[#1769FF] dark:from-white dark:via-[#E8F2FF] dark:to-[#6FB0FF] bg-clip-text text-transparent">
             ROUTERIDDLE
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-[#DCEBFF]/85 max-w-sm">
+          <p className="mt-3 text-sm sm:text-base text-[#3D5578] dark:text-[#DCEBFF]/85 max-w-sm">
             Every path leads to a reunion.
           </p>
 
@@ -554,13 +550,13 @@ export function CinematicIntro({
             type="button"
             onClick={handleTapToBegin}
             data-testid="intro-tap-begin"
-            className="rr-intro-shimmer-btn mt-8 inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl text-base font-extrabold tracking-wide text-white bg-gradient-to-r from-[#1769FF] via-[#2B7FFF] to-[#398BFF] border border-white/50 shadow-[0_18px_46px_-10px_rgba(57,139,255,0.85),inset_0_1px_0_rgba(255,255,255,0.55)] cursor-pointer"
+            className="rr-intro-shimmer-btn mt-8 inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl text-base font-extrabold tracking-wide text-white bg-gradient-to-r from-[#1769FF] via-[#2B7FFF] to-[#398BFF] border border-white/50 shadow-[0_18px_46px_-10px_rgba(23,105,255,0.55),inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[0_18px_46px_-10px_rgba(57,139,255,0.85),inset_0_1px_0_rgba(255,255,255,0.55)] cursor-pointer"
           >
             <Play className="w-5 h-5 fill-current" />
             <span>Tap to Begin</span>
           </button>
 
-          <p className="mt-4 text-xs text-[#DCEBFF]/65">
+          <p className="mt-4 text-xs text-[#526787] dark:text-[#DCEBFF]/65">
             {soundOn ? '15-second story intro with sound' : '15-second story intro (muted)'}
           </p>
         </div>
@@ -588,7 +584,7 @@ export function CinematicIntro({
               {TITLE_LETTERS.map((char, idx) => (
                 <span
                   key={`${char}-${idx}`}
-                  className={`inline-block bg-gradient-to-b from-white via-[#E8F2FF] to-[#6FB0FF] bg-clip-text text-transparent ${
+                  className={`inline-block bg-gradient-to-b from-[#102447] via-[#1750BA] to-[#1769FF] dark:from-white dark:via-[#E8F2FF] dark:to-[#6FB0FF] bg-clip-text text-transparent ${
                     reducedMotion ? 'opacity-100' : 'animate-rr-intro-letter'
                   }`}
                   style={{ animationDelay: `${idx * 45}ms` }}
@@ -604,10 +600,10 @@ export function CinematicIntro({
                 key={chapter}
                 className="mt-3 min-h-[44px] flex flex-col items-center animate-rr-fade-up"
               >
-                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7CC4FF]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1769FF] dark:text-[#7CC4FF]">
                   {activeCaption.tag}
                 </span>
-                <p className="mt-0.5 text-sm sm:text-base italic text-[#DCEBFF]/92">
+                <p className="mt-0.5 text-sm sm:text-base italic text-[#3D5578] dark:text-[#DCEBFF]/92">
                   {activeCaption.line}
                 </p>
               </div>
@@ -634,7 +630,7 @@ export function CinematicIntro({
                   >
                     <stop offset="0%" stopColor="#20C997" />
                     <stop offset="48%" stopColor="#398BFF" />
-                    <stop offset="100%" stopColor="#FFFFFF" />
+                    <stop offset="100%" className="text-[#1769FF] dark:text-white" stopColor="currentColor" />
                   </linearGradient>
                 </defs>
 
@@ -643,10 +639,10 @@ export function CinematicIntro({
                     key={i}
                     d={d}
                     fill="none"
-                    stroke="#8CC4FF"
+                    className="text-[#1769FF]/30 dark:text-[#8CC4FF]/25"
+                    stroke="currentColor"
                     strokeWidth="2.5"
                     strokeDasharray="6 10"
-                    opacity="0.2"
                     strokeLinecap="round"
                   />
                 ))}
@@ -654,7 +650,8 @@ export function CinematicIntro({
                 <path
                   d={MAIN_PATH_D}
                   fill="none"
-                  stroke="rgba(140,196,255,0.16)"
+                  className="text-[#1769FF]/18 dark:text-[#8CC4FF]/16"
+                  stroke="currentColor"
                   strokeWidth="8"
                   strokeLinecap="round"
                 />
@@ -688,7 +685,8 @@ export function CinematicIntro({
                   d={MAIN_PATH_D}
                   pathLength={1000}
                   fill="none"
-                  stroke="#FFFFFF"
+                  className="text-[#DCEBFF] dark:text-white"
+                  stroke="currentColor"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   opacity="0.94"
@@ -831,18 +829,18 @@ export function CinematicIntro({
               type="button"
               onClick={handleHowToPlay}
               data-testid="intro-howto-btn"
-              className="w-full sm:w-auto min-w-[175px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm sm:text-base font-bold tracking-wide text-white bg-white/12 hover:bg-white/22 border border-white/35 backdrop-blur-xl cursor-pointer"
+              className="w-full sm:w-auto min-w-[175px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm sm:text-base font-bold tracking-wide text-[#102447] dark:text-white bg-white/82 hover:bg-white dark:bg-white/12 dark:hover:bg-white/22 border border-[#1769FF]/22 dark:border-white/35 backdrop-blur-xl shadow-sm cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 text-[#9FD0FF]" />
+              <BookOpen className="w-4 h-4 text-[#1769FF] dark:text-[#9FD0FF]" />
               <span>HOW TO PLAY</span>
             </button>
           </div>
 
           {/* 15-second story progress line */}
-          <div className="absolute bottom-5 inset-x-6 max-w-md mx-auto h-1 rounded-full bg-white/15 overflow-hidden">
+          <div className="absolute bottom-5 inset-x-6 max-w-md mx-auto h-1 rounded-full bg-[#1769FF]/15 dark:bg-white/15 overflow-hidden">
             <div
               ref={progressBarRef}
-              className="h-full w-full origin-left bg-gradient-to-r from-[#20C997] via-[#398BFF] to-white"
+              className="h-full w-full origin-left bg-gradient-to-r from-[#20C997] via-[#1769FF] to-[#398BFF] dark:from-[#20C997] dark:via-[#398BFF] dark:to-white"
               style={{ transform: reducedMotion ? 'scaleX(1)' : 'scaleX(0)' }}
             />
           </div>

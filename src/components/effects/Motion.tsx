@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import {
+  isEffectiveReducedMotion,
+  useEffectiveReducedMotion,
+} from '../../lib/useEffectiveReducedMotion';
 
 export type ActionButtonState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -65,11 +69,7 @@ export function useGlobalButtonRipple(enabled: boolean) {
 
     const handlePointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (
-        document.documentElement.classList.contains('reduce-motion') ||
-        (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
-          !document.documentElement.classList.contains('force-motion'))
-      ) {
+      if (isEffectiveReducedMotion()) {
         return;
       }
 
@@ -145,7 +145,7 @@ export function ScrollReveal({
   delay?: number;
   y?: number;
 }) {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useEffectiveReducedMotion();
 
   if (prefersReduced) {
     return <div className={className}>{children}</div>;
@@ -199,7 +199,7 @@ export function PathDrawingLoader({
   label?: string;
   compact?: boolean;
 }) {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = useEffectiveReducedMotion();
   const pathD = 'M 14 50 L 42 50 L 42 18 L 78 18 L 78 50 L 106 50 L 106 24 L 126 24';
 
   return (
@@ -213,6 +213,12 @@ export function PathDrawingLoader({
         className={compact ? 'w-24 h-12 overflow-visible' : 'w-36 h-16 overflow-visible'}
         aria-hidden="true"
       >
+        <defs>
+          <linearGradient id="rr-loader-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#7C5CFF" />
+            <stop offset="100%" stopColor="#22D3EE" />
+          </linearGradient>
+        </defs>
         {/* Subtle guide track */}
         <path
           d={pathD}
@@ -221,13 +227,13 @@ export function PathDrawingLoader({
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="text-[#DCEBFF] dark:text-[#1F355D]"
+          className="text-slate-300 dark:text-slate-700/80"
         />
-        {/* Animated drawn blue route */}
+        {/* Animated drawn violet-to-cyan route */}
         <motion.path
           d={pathD}
           fill="none"
-          stroke="#1769FF"
+          stroke="url(#rr-loader-grad)"
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -235,7 +241,7 @@ export function PathDrawingLoader({
           animate={
             prefersReduced
               ? { pathLength: 1, opacity: 1 }
-              : { pathLength: [0.08, 1, 1], opacity: [0.7, 1, 0.25] }
+              : { pathLength: [0.08, 1, 1], opacity: [0.75, 1, 0.35] }
           }
           transition={{
             duration: 1.45,
@@ -244,20 +250,20 @@ export function PathDrawingLoader({
           }}
         />
         {/* Start dot */}
-        <circle cx="14" cy="50" r="6" fill="#20C997" />
+        <circle cx="14" cy="50" r="6" fill="#7C5CFF" />
         {/* End dot pulse */}
         <motion.circle
           cx="126"
           cy="24"
           r="6"
-          fill="#398BFF"
-          animate={prefersReduced ? undefined : { scale: [1, 1.28, 1], opacity: [0.85, 1, 0.85] }}
+          fill="#22D3EE"
+          animate={prefersReduced ? undefined : { scale: [1, 1.24, 1], opacity: [0.85, 1, 0.85] }}
           transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
           style={{ transformOrigin: '126px 24px' }}
         />
       </svg>
       {label && (
-        <span className="text-sm font-medium text-[#637795] dark:text-[#A6B1C8]">{label}</span>
+        <span className="text-sm font-medium text-slate-600 dark:text-slate-400">{label}</span>
       )}
     </div>
   );

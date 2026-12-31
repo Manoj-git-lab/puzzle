@@ -1,4 +1,5 @@
 import React from 'react';
+import { attemptChunkReloadOnce, clearChunkReloadFlag, isChunkLoadError } from '../lib/lazyWithRetry';
 import { GlassButton } from './UI';
 
 interface ErrorBoundaryState {
@@ -24,6 +25,9 @@ export class ErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error): void {
     console.error('RouteRiddle boundary caught error:', error);
+    if (isChunkLoadError(error)) {
+      attemptChunkReloadOnce();
+    }
   }
 
   render() {
@@ -44,7 +48,10 @@ export class ErrorBoundary extends React.Component<
             type="button"
             variant="primary"
             size="md"
-            onClick={() => window.location.reload()}
+            onClick={() => {
+              clearChunkReloadFlag();
+              window.location.reload();
+            }}
           >
             Reload Game
           </GlassButton>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isEffectiveReducedMotion } from '../../lib/useEffectiveReducedMotion';
 
 interface Particle {
   x: number;
@@ -13,19 +14,14 @@ interface Particle {
   delay: number;
 }
 
-const COLORS = ['#1769FF', '#398BFF', '#DCEBFF', '#20C997', '#72B0FF'];
+const COLORS = ['#7C5CFF', '#22D3EE', '#F5C451', '#A78BFA', '#67E8F9'];
 
 export function VictoryConfetti({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!active) return;
-    if (
-      typeof window === 'undefined' ||
-      document.documentElement.classList.contains('reduce-motion') ||
-      (window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        !document.documentElement.classList.contains('force-motion'))
-    ) {
+    if (isEffectiveReducedMotion()) {
       return;
     }
 

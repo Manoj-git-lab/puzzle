@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, Star, X } from 'lucide-react';
-import { getAnimalStory, TravelMode } from '../game/animalStories';
+import { getAnimalStory, TravelMode } from '../../game/animalStories';
 import {
   areOrthogonallyAdjacent,
   buildBlockedSets,
   edgeKey,
   nodeKey,
   parseNodeKey,
-} from '../game/engine';
-import { PuzzleLevel } from '../game/types';
-import { AnimalAnimState, AnimalCharacter } from './AnimalCharacters';
-import { BiomeAmbientLayer, BIOME_FRAME_CLASSES, BiomeObstacle } from './BiomeDecor';
+} from '../../game/engine';
+import { PuzzleLevel } from '../../game/types';
+import { AnimalAnimState, AnimalCharacter } from '../art/AnimalCharacters';
+import { BiomeAmbientLayer, BIOME_FRAME_CLASSES, BiomeObstacle } from '../art/BiomeDecor';
 
 function travelModeToAnim(mode: TravelMode): AnimalAnimState {
   switch (mode) {
@@ -657,7 +657,7 @@ export const MazeBoard = React.memo(function MazeBoard({
         style={{
           borderColor: isSuccess ? 'rgba(32,201,151,0.72)' : story.theme.borderTint,
         }}
-        className={`relative rounded-[28px] p-3.5 sm:p-5 border backdrop-blur-2xl transition-all duration-300 bg-gradient-to-br ${
+        className={`relative rounded-[28px] p-3.5 sm:p-5 border backdrop-blur-[14px] transition-all duration-300 bg-gradient-to-br ${
           isSuccess
             ? 'from-white/96 via-[#ECFCF5]/95 to-[#E2F7EE]/95 dark:from-[#0E2528] dark:via-[#0D2129] dark:to-[#0A1F21] shadow-[0_24px_60px_-16px_rgba(32,201,151,0.4)]'
             : highContrast
@@ -927,7 +927,7 @@ export const MazeBoard = React.memo(function MazeBoard({
                             ? 'bg-[#FFD6DE] dark:bg-[#491928] border-2 border-[#F05265] text-[#F05265] shadow-[0_0_24px_rgba(240,82,101,0.55)]'
                             : isNearMiss
                               ? 'bg-[#FFEFF2] dark:bg-[#2C1520] border-2 border-[#F59E0B] text-[#F05265] shadow-[0_0_18px_rgba(245,158,11,0.45)]'
-                              : 'bg-[#FFEFF2] dark:bg-[#2C1520] border border-[#F05265]/50 text-[#F05265] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
+                              : 'bg-[#FFEFF2] dark:bg-[#2C1520] border border-[#F05265]/50 dark:border-[#FF6B7D]/60 text-[#F05265] dark:text-[#FF6B7D] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-none'
                           : isStart
                             ? isSelected
                               ? 'bg-[#E5FBF3] dark:bg-[#143D32] border-2 border-[#20C997] text-[#118A67] dark:text-[#20C997] shadow-[0_8px_20px_-6px_rgba(32,201,151,0.4)]'

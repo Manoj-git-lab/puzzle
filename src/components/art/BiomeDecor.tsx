@@ -1,5 +1,5 @@
 import React from 'react';
-import { BiomeId } from '../game/animalStories';
+import { BiomeId } from '../../game/animalStories';
 
 /** Static Tailwind v4 class strings so both light & dark biome gradients compile cleanly */
 export const BIOME_FRAME_CLASSES: Record<BiomeId, string> = {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimalSpecies } from '../game/animalStories';
+import { AnimalSpecies } from '../../game/animalStories';
 
 export type AnimalAnimState =
   | 'idle'

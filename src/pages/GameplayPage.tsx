@@ -17,27 +17,27 @@ import {
   X,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { AnimalCharacter } from '../components/AnimalCharacters';
-import { BiomeObstacle } from '../components/BiomeDecor';
-import { BoardZoomPan } from '../components/BoardZoomPan';
+import { AnimalCharacter } from '../components/art/AnimalCharacters';
+import { BiomeObstacle } from '../components/art/BiomeDecor';
+import { BoardZoomPan } from '../components/boards/BoardZoomPan';
 import { GameActionCircleButton } from '../components/GameActionCircleButton';
-import { ActionButtonState, PathDrawingLoader } from '../components/Motion';
+import { ActionButtonState, PathDrawingLoader } from '../components/effects/Motion';
 import { GlassButton } from '../components/UI';
 
 const ColorConnectBoard = lazy(() =>
-  import('../components/ColorConnectBoard').then((m) => ({ default: m.ColorConnectBoard }))
+  import('../components/boards/ColorConnectBoard').then((m) => ({ default: m.ColorConnectBoard }))
 );
 const LevelIntroModal = lazy(() =>
-  import('../components/LevelIntroModal').then((m) => ({ default: m.LevelIntroModal }))
+  import('../components/modals/LevelIntroModal').then((m) => ({ default: m.LevelIntroModal }))
 );
 const MazeBoard = lazy(() =>
-  import('../components/MazeBoard').then((m) => ({ default: m.MazeBoard }))
+  import('../components/boards/MazeBoard').then((m) => ({ default: m.MazeBoard }))
 );
 const RingMazeBoard = lazy(() =>
-  import('../components/RingMazeBoard').then((m) => ({ default: m.RingMazeBoard }))
+  import('../components/boards/RingMazeBoard').then((m) => ({ default: m.RingMazeBoard }))
 );
 const WallMazeBoard = lazy(() =>
-  import('../components/WallMazeBoard').then((m) => ({ default: m.WallMazeBoard }))
+  import('../components/boards/WallMazeBoard').then((m) => ({ default: m.WallMazeBoard }))
 );
 import { getAnimalStory } from '../game/animalStories';
 import { audioEngine } from '../game/audio';

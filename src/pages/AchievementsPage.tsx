@@ -1,5 +1,5 @@
 import { Flame, Lock, Trophy } from 'lucide-react';
-import { ScrollReveal } from '../components/Motion';
+import { ScrollReveal } from '../components/effects/Motion';
 import { AchievementIcon, ProgressBar } from '../components/UI';
 import { ACHIEVEMENTS } from '../game/data';
 import { computePlayerStats, evaluateAchievements } from '../game/engine';

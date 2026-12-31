@@ -1,4 +1,4 @@
-import { ConnectIcon } from '../game/types';
+import { ConnectIcon } from '../../game/types';
 
 /** Original sleeping or patrolling cat SVG for Sneaky Maze levels */
 export function CatGuardIcon({

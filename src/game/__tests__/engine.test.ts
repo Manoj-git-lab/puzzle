@@ -9,15 +9,15 @@ import {
   isLevelUnlocked,
   PUZZLE_LEVELS,
   TUTORIAL_LEVEL,
-} from './levels';
-import { verifyRunChain } from './verifyOrder';
-import { STAGE1_SAMPLE_LEVELS } from './stage1Samples';
-import { MASTER_SAMPLE_LEVELS } from './masterSamples';
+} from '../levels';
+import { verifyRunChain } from '../verifyOrder';
+import { STAGE1_SAMPLE_LEVELS } from '../stage1Samples';
+import { MASTER_SAMPLE_LEVELS } from '../masterSamples';
 import {
   generateColorConnect,
   generateRingMaze,
   generateWallOr3DMaze,
-} from './generators';
+} from '../generators';
 import {
   getPuzzleType,
   isPortalEdge,
@@ -26,7 +26,7 @@ import {
   solveColorConnect,
   solvePathPuzzle,
   validatePuzzleSubmission,
-} from './solvers';
+} from '../solvers';
 import {
   calculateScore,
   findShortestPathBFS,
@@ -34,8 +34,8 @@ import {
   mergeLevelProgress,
   nodeKey,
   validatePath,
-} from './engine';
-import { PuzzleLevel } from './types';
+} from '../engine';
+import { PuzzleLevel } from '../types';
 
 test('legacy 20 rescue levels remain intact and solvable with exact parMoves', () => {
   assert.equal(BASE_PUZZLE_LEVELS.length, 20, 'Levels 1–20 must remain untouched');

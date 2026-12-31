@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ConnectPairIcon } from './NewModeArt';
-import { getAnimalStory } from '../game/animalStories';
-import { nodeKey, parseNodeKey } from '../game/engine';
-import { ConnectPairDef, PuzzleLevel } from '../game/types';
+import { ConnectPairIcon } from '../art/NewModeArt';
+import { getAnimalStory } from '../../game/animalStories';
+import { nodeKey, parseNodeKey } from '../../game/engine';
+import { ConnectPairDef, PuzzleLevel } from '../../game/types';
 
 interface ColorConnectBoardProps {
   level: PuzzleLevel;
