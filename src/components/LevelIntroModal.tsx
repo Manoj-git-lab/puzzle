@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowRight, FastForward, Heart } from 'lucide-react';
 import { AnimalStory } from '../game/animalStories';
 import { PuzzleLevel } from '../game/types';
@@ -33,14 +34,20 @@ export function LevelIntroModal({ level, story, onStart, onSkip }: LevelIntroMod
     : `LEVEL ${String(level.number).padStart(2, '0')}`;
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-labelledby="rr-intro-title"
       data-testid="level-intro-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102447]/35 dark:bg-[#050811]/72 backdrop-blur-md animate-rr-fade-up"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102447]/35 dark:bg-[#050811]/72 backdrop-blur-md"
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         className={`relative w-full max-w-lg rounded-[32px] overflow-hidden border bg-gradient-to-br ${BIOME_FRAME_CLASSES[story.biome]} shadow-[0_32px_80px_-20px_rgba(16,36,71,0.42)] backdrop-blur-2xl`}
         style={{ borderColor: story.theme.borderTint }}
       >
@@ -148,7 +155,7 @@ export function LevelIntroModal({ level, story, onStart, onSkip }: LevelIntroMod
             </GlassButton>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

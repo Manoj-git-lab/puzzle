@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Heart, Home, RotateCcw, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight, Heart, Home, RotateCcw, Sparkles, Star } from 'lucide-react';
 import { AnimalAnimState, AnimalCharacter } from '../components/AnimalCharacters';
 import { BiomeAmbientLayer, BIOME_FRAME_CLASSES } from '../components/BiomeDecor';
-import { GlassButton, StarRating } from '../components/UI';
+import { GlassButton } from '../components/UI';
 import { VictoryConfetti } from '../components/VictoryConfetti';
 import { AnimalStory, getAnimalStory } from '../game/animalStories';
 import { formatTime } from '../game/engine';
@@ -82,32 +83,57 @@ export function VictoryPage({
             FAMILY REUNITED!
           </h1>
 
-          {/* Scenic Animated Reunion Stage */}
-          <div className="mt-4 relative rounded-3xl bg-white/75 dark:bg-[#0D162B]/72 border border-white/90 dark:border-white/10 px-6 py-5 flex items-center justify-center overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
-            {/* Floating celebration hearts & sparkles */}
-            <span aria-hidden="true" className="absolute top-3 left-1/4 animate-rr-heart">
-              <Heart className="w-5 h-5 text-[#F05265] fill-[#F05265]" />
-            </span>
-            <span
+          {/* Scenic Animated Reunion Hug Stage */}
+          <div className="mt-4 relative rounded-3xl bg-white/75 dark:bg-[#0D162B]/72 border border-white/90 dark:border-white/10 px-6 py-6 flex items-center justify-center overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
+            {/* Warm glowing hug aura behind the reunited pair */}
+            <motion.div
               aria-hidden="true"
-              className="absolute top-2 left-1/2 -translate-x-1/2 animate-rr-heart"
-              style={{ animationDelay: '0.25s' }}
-            >
-              <Heart className="w-6 h-6 text-[#F05265] fill-[#F05265]" />
-            </span>
-            <span
-              aria-hidden="true"
-              className="absolute top-4 right-1/4 animate-rr-heart"
-              style={{ animationDelay: '0.5s' }}
-            >
-              <Sparkles className="w-5 h-5 text-[#F59E0B]" />
-            </span>
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={united ? { scale: [0.6, 1.18, 1], opacity: [0, 0.72, 0.48] } : { scale: 0.4, opacity: 0 }}
+              transition={{ duration: 0.65, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute w-40 h-40 rounded-full bg-[radial-gradient(circle,rgba(240,82,101,0.28)_0%,rgba(57,139,255,0.18)_48%,transparent_72%)]"
+            />
 
-            {/* Parent sliding slightly right to meet baby */}
-            <div
-              className={`transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                united ? 'translate-x-3' : '-translate-x-10'
-              }`}
+            {/* Hearts & sparkles appearing one by one */}
+            {[
+              { type: 'heart', left: '24%', top: '26%', size: 'w-5 h-5', delay: 0.42 },
+              { type: 'heart', left: '50%', top: '10%', size: 'w-6 h-6', delay: 0.58 },
+              { type: 'spark', left: '74%', top: '24%', size: 'w-5 h-5', delay: 0.74 },
+              { type: 'heart', left: '37%', top: '16%', size: 'w-4 h-4', delay: 0.9 },
+              { type: 'spark', left: '63%', top: '14%', size: 'w-4 h-4', delay: 1.06 },
+            ].map((item, idx) => (
+              <motion.span
+                key={idx}
+                aria-hidden="true"
+                style={{ left: item.left, top: item.top, transform: 'translateX(-50%)' }}
+                initial={{ opacity: 0, scale: 0.2, y: 12 }}
+                animate={
+                  united
+                    ? { opacity: [0, 1, 1, 0.85], scale: [0.2, 1.25, 1, 1.08], y: [12, -8, -14, -20] }
+                    : { opacity: 0, scale: 0.2, y: 12 }
+                }
+                transition={{ duration: 0.9, delay: item.delay, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute z-20"
+              >
+                {item.type === 'heart' ? (
+                  <Heart className={`${item.size} text-[#F05265] fill-[#F05265]`} />
+                ) : (
+                  <Sparkles className={`${item.size} text-[#F59E0B]`} />
+                )}
+              </motion.span>
+            ))}
+
+            {/* Parent sliding smoothly inward to hug baby */}
+            <motion.div
+              initial={{ x: -46, rotate: 0, scale: 1 }}
+              animate={
+                united
+                  ? { x: [ -46, 18, 15, 16 ], rotate: [0, 9, 6, 7], scale: [1, 1.06, 1.01, 1.03] }
+                  : { x: -46, rotate: 0, scale: 1 }
+              }
+              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+              style={{ transformOrigin: 'center bottom' }}
+              className="relative z-10"
             >
               <AnimalCharacter
                 species={story.species}
@@ -116,13 +142,19 @@ export function VictoryPage({
                 facing="right"
                 size={96}
               />
-            </div>
+            </motion.div>
 
-            {/* Baby happily rushing toward parent */}
-            <div
-              className={`transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                united ? '-translate-x-2' : 'translate-x-12'
-              }`}
+            {/* Baby happily rushing inward for a cozy hug */}
+            <motion.div
+              initial={{ x: 48, rotate: 0, scale: 1 }}
+              animate={
+                united
+                  ? { x: [ 48, -18, -15, -16 ], rotate: [0, -10, -7, -8], scale: [1, 1.08, 1.02, 1.04] }
+                  : { x: 48, rotate: 0, scale: 1 }
+              }
+              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+              style={{ transformOrigin: 'center bottom' }}
+              className="relative z-10"
             >
               <AnimalCharacter
                 species={story.species}
@@ -131,7 +163,7 @@ export function VictoryPage({
                 facing="left"
                 size={84}
               />
-            </div>
+            </motion.div>
           </div>
 
           <p className="mt-4 text-sm sm:text-base text-[#102447]/90 dark:text-[#DCEBFF] leading-relaxed">
@@ -143,8 +175,37 @@ export function VictoryPage({
             )}
           </p>
 
-          <div className="mt-5 flex justify-center">
-            <StarRating stars={snapshot.breakdown.stars} size="lg" />
+          {/* Stars appearing one by one */}
+          <div
+            className="mt-5 flex items-center justify-center gap-2"
+            aria-label={`${snapshot.breakdown.stars} out of 3 stars`}
+          >
+            {[0, 1, 2].map((idx) => {
+              const filled = idx < snapshot.breakdown.stars;
+              return (
+                <motion.span
+                  key={idx}
+                  initial={{ scale: 0, rotate: -24, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 420,
+                    damping: 18,
+                    delay: 0.45 + idx * 0.22,
+                  }}
+                  className="inline-flex"
+                >
+                  <Star
+                    className={`w-8 h-8 ${
+                      filled
+                        ? 'fill-[#1769FF] text-[#1769FF] dark:fill-[#398BFF] dark:text-[#398BFF] drop-shadow-[0_4px_10px_rgba(23,105,255,0.4)]'
+                        : 'fill-transparent text-[#637795]/35 dark:text-[#A6B1C8]/30'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </motion.span>
+              );
+            })}
           </div>
 
           {/* Summary metrics */}

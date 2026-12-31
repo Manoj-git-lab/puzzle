@@ -1,4 +1,6 @@
-export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert' | 'Master';
+
+export type PuzzleType = 'grid' | 'wall' | 'ring' | 'sneaky' | 'connect' | 'maze3d';
 
 export type PageRoute =
   | 'landing'
@@ -26,6 +28,102 @@ export interface BlockedEdge {
   to: string;
 }
 
+export interface KeyDef {
+  id: string;
+  row: number;
+  col: number;
+  color: string;
+  label?: string;
+  /** Optional pickup sequence order (1, 2, 3...). Lower-order keys must be collected first. */
+  order?: number;
+}
+
+export interface PortalDef {
+  id: string;
+  from: GridCoord;
+  to: GridCoord;
+  color: string;
+  label?: string;
+}
+
+export interface GateDef {
+  id: string;
+  keyId: string;
+  from: string;
+  to: string;
+  color: string;
+}
+
+export interface GuardDef {
+  id: string;
+  name: string;
+  kind: 'sleeping' | 'patrol';
+  /** Deterministic tile sequence; position at step t is patrol[t % patrol.length] (ping-pong baked in). */
+  patrol: GridCoord[];
+}
+
+export interface RingRotationRule {
+  /** Ring band index (0 = outermost ring). */
+  ring: number;
+  /** Rotates by 1 sector every stepInterval moves. */
+  stepInterval: number;
+  /** +1 clockwise, -1 counter-clockwise. */
+  direction: 1 | -1;
+}
+
+export interface RingConfig {
+  rings: number;
+  sectors: number;
+  /** Number of doors connecting the innermost ring to the center sanctuary (row === rings, col === 0). */
+  centerDoors?: number;
+  /** Circular (classic) or layered square fortress. */
+  shape?: 'circle' | 'square';
+  /** Optional deterministic step-based ring rotations. */
+  rotations?: RingRotationRule[];
+}
+
+export type MasterThemeId =
+  | 'honey'
+  | 'frozen'
+  | 'ring_fortress'
+  | 'cat_cheese'
+  | 'color_chaos'
+  | 'crystal_labyrinth'
+  | 'grand_finale';
+
+export type ConnectIcon =
+  | 'fox'
+  | 'turtle'
+  | 'bird'
+  | 'bee'
+  | 'bunny'
+  | 'fish'
+  | 'bear'
+  | 'owl'
+  | 'panda'
+  | 'whale';
+
+export interface ConnectPairDef {
+  id: string;
+  name: string;
+  color: string;
+  icon: ConnectIcon;
+  start: GridCoord;
+  end: GridCoord;
+}
+
+export interface DifficultyMetrics {
+  score: number;
+  deadEnds: number;
+  branchingFactor: number;
+  optimalMoves: number;
+}
+
+export interface PuzzleSubmission {
+  path?: string[];
+  connectPaths?: Record<string, string[]>;
+}
+
 export interface PuzzleLevel {
   id: string;
   number: number;
@@ -33,15 +131,45 @@ export interface PuzzleLevel {
   subtitle: string;
   description: string;
   difficulty: Difficulty;
+  /** Puzzle mechanics variant (defaults to 'grid' for levels 1–20). */
+  puzzleType?: PuzzleType;
+  /** Optional seed for deterministic level generation. */
+  seed?: number;
+  /** Marks Stage 1 preview levels so reviewers can play them immediately before Stage 2+ batch unlock. */
+  isStageSample?: boolean;
+  /** Marks a Master-tier sample level built for review prior to generating all 25 Master levels. */
+  isMasterSample?: boolean;
+  /** Visual theme override for Master-tier level sets. */
+  masterTheme?: MasterThemeId;
+  /** Carves blocked outer corners visually into an irregular ice island silhouette. */
+  irregularShape?: boolean;
+  /** Maximum number of hints allowed on this level (undefined = unlimited). */
+  maxHints?: number;
   rows: number;
   cols: number;
   start: GridCoord;
   end: GridCoord;
   blocked: GridCoord[];
-  /** Optional explicit blocked edges between adjacent open nodes */
+  /** Optional explicit blocked edges (thin walls or sealed bridges) between adjacent open nodes */
   blockedEdges?: BlockedEdge[];
   /** Optional glowing checkpoints along the rescue adventure */
   checkpoints?: GridCoord[];
+  /** Optional keys that unlock matching gates */
+  keys?: KeyDef[];
+  /** Optional locked gates between adjacent nodes requiring a matching keyId */
+  gates?: GateDef[];
+  /** Optional paired bidirectional teleport portals */
+  portals?: PortalDef[];
+  /** Optional collectible food coordinates (used in Sneaky mazes) */
+  foods?: GridCoord[];
+  /** Optional sleeping or patrolling cat guards / moving obstacles */
+  guards?: GuardDef[];
+  /** Optional strict move limit */
+  moveLimit?: number;
+  /** Optional concentric ring layout config */
+  ringConfig?: RingConfig;
+  /** Optional Color Connect endpoint pairs */
+  connectPairs?: ConnectPairDef[];
   /** Target move count (edges) for 3-star efficiency */
   parMoves: number;
   /** Target seconds for full time bonus */
@@ -56,6 +184,8 @@ export interface PuzzleLevel {
   hintNote: string;
   /** Optional artwork key for level cards */
   artwork?: 'beginner' | 'advanced';
+  /** Computed solver difficulty metrics */
+  difficultyMetrics?: DifficultyMetrics;
 }
 
 export type ValidationStatus =
@@ -64,7 +194,13 @@ export type ValidationStatus =
   | 'wrong_start'
   | 'blocked_node'
   | 'blocked_edge'
+  | 'locked_gate'
   | 'illegal_jump'
+  | 'move_limit'
+  | 'caught_guard'
+  | 'missing_food'
+  | 'crossing_path'
+  | 'empty_tiles'
   | 'empty';
 
 export interface ValidationResult {
@@ -73,6 +209,7 @@ export interface ValidationResult {
   message: string;
   invalidIndex?: number;
   optimalLength?: number;
+  pairId?: string;
 }
 
 export interface ScoreBreakdown {
@@ -106,7 +243,18 @@ export interface GameHistoryEntry {
   hintsUsed: number;
   stars: 1 | 2 | 3;
   completedAt: string;
+  /** Exact route path saved locally so guest runs can be re-checked on the server upon sign-up */
+  path?: string[];
+  /** Exact colour-connect paths for server-side verification */
+  connectPaths?: Record<string, string[]>;
+  verified?: boolean;
 }
+
+export type PendingPlayTarget =
+  | { kind: 'level'; levelId: string }
+  | { kind: 'practice' }
+  | { kind: 'next' }
+  | { kind: 'daily' };
 
 export interface UserProfile {
   id: string;
@@ -150,6 +298,7 @@ export interface VictorySnapshot {
   levelNumber: number;
   levelTitle: string;
   difficulty: Difficulty;
+  puzzleType?: PuzzleType;
   breakdown: ScoreBreakdown;
   movesUsed: number;
   parMoves: number;
@@ -158,6 +307,7 @@ export interface VictorySnapshot {
   isNewBest: boolean;
   unlockedNextLevel: PuzzleLevel | null;
   path: string[];
+  connectPaths?: Record<string, string[]>;
 }
 
 export interface LeaderboardEntry {
@@ -181,12 +331,6 @@ export interface PersistedState {
   visitedPages: PageRoute[];
   hintsTotalUsed: number;
   tutorialCompleted: boolean;
-  registeredAccounts: Array<{
-    email: string;
-    passwordHash: string;
-    username: string;
-    avatarId: string;
-  }>;
 }
 
 export interface ToastMessage {

@@ -20,11 +20,12 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: #f5f9ff;
     color: #102447;
   }
@@ -206,6 +207,29 @@
 }
 
 .rr-btn-success:active:not(:disabled) {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* Crisp coral-red error/danger gradient button (prevents transparent flash when switching from gradient buttons) */
+.rr-btn-danger {
+  background: linear-gradient(135deg, #f05265 0%, #dc3d51 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 12px 26px -10px rgba(240, 82, 101, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, filter 180ms ease;
+}
+
+.rr-btn-danger:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.015);
+  box-shadow:
+    0 16px 32px -10px rgba(240, 82, 101, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  filter: brightness(1.04);
+}
+
+.rr-btn-danger:active:not(:disabled) {
   transform: translateY(0px) scale(0.985);
 }
 
@@ -493,7 +517,780 @@
 .animate-rr-ember { animation: rr-ember-rise 2.4s ease-out infinite; }
 .animate-rr-checkpoint-pop { animation: rr-checkpoint-pop 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
+/* ============================================
+   CINEMATIC OPENING ANIMATION SYSTEM
+   ============================================ */
+
+@keyframes rr-intro-twinkle {
+  0%, 100% { opacity: 0.28; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.22); }
+}
+
+@keyframes rr-intro-light-sweep {
+  0% {
+    transform: translate3d(-120%, -20%, 0) rotate(-18deg) scaleY(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  65% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(140%, 18%, 0) rotate(-18deg) scaleY(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes rr-intro-logo-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) translate3d(0, 26px, -160px) rotateY(-34deg) rotateX(18deg) scale(0.68);
+  }
+  58% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, -4px, 18px) rotateY(8deg) rotateX(-5deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes rr-intro-logo-hover {
+  0%, 100% { transform: perspective(1100px) translateY(0px) rotateY(-2deg) rotateX(1.5deg); }
+  50% { transform: perspective(1100px) translateY(-8px) rotateY(2.5deg) rotateX(-1.5deg); }
+}
+
+@keyframes rr-intro-letter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.84) rotateX(-38deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.04) rotateX(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateX(0deg);
+  }
+}
+
+@keyframes rr-intro-wave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes rr-intro-cloud {
+  0%, 100% { transform: translate3d(-12px, 0, 0); }
+  50% { transform: translate3d(18px, -8px, 0); }
+}
+
+@keyframes rr-intro-particle-drift {
+  0% { transform: translate3d(0, 12px, 0) scale(0.75); opacity: 0; }
+  22% { opacity: 0.8; }
+  80% { opacity: 0.65; }
+  100% { transform: translate3d(18px, -78px, 0) scale(1.1); opacity: 0; }
+}
+
+@keyframes rr-intro-shimmer {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+
+@keyframes rr-intro-burst {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--rr-bx, 40px), var(--rr-by, -40px), 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes rr-intro-pulse-halo {
+  0%, 100% { transform: scale(0.94); opacity: 0.5; }
+  50% { transform: scale(1.08); opacity: 0.92; }
+}
+
+.animate-rr-intro-twinkle { animation: rr-intro-twinkle 3.2s ease-in-out infinite; }
+.animate-rr-intro-sweep { animation: rr-intro-light-sweep 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-rr-intro-logo-in { animation: rr-intro-logo-3d 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-rr-intro-logo-hover { animation: rr-intro-logo-hover 5.2s ease-in-out infinite; }
+.animate-rr-intro-letter { animation: rr-intro-letter 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-rr-intro-wave { animation: rr-intro-wave 18s linear infinite; }
+.animate-rr-intro-wave-slow { animation: rr-intro-wave 28s linear infinite reverse; }
+.animate-rr-intro-cloud { animation: rr-intro-cloud 12s ease-in-out infinite; }
+.animate-rr-intro-particle { animation: rr-intro-particle-drift 6.8s ease-in-out infinite; }
+.animate-rr-intro-burst { animation: rr-intro-burst 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-rr-intro-halo { animation: rr-intro-pulse-halo 2.8s ease-in-out infinite; }
+
+.rr-intro-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.rr-intro-shimmer-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.rr-intro-shimmer-btn:hover::after {
+  animation: rr-intro-shimmer 0.85s ease forwards;
+}
+
+/* ============================================
+   SHARED INTERACTIVE BUTTON MOTION (< 300ms)
+   ============================================ */
+
+/* Global button baseline: lift + blue glow on hover/focus, gentle squish on press */
+button:not(:disabled):not([data-node]):not([data-no-fx]) {
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    filter 180ms ease;
+}
+
+button:not(:disabled):not([data-node]):not([data-no-fx]):hover,
+button:not(:disabled):not([data-node]):not([data-no-fx]):focus-visible {
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow: 0 10px 24px -10px rgba(23, 105, 255, 0.32);
+}
+
+button:not(:disabled):not([data-node]):not([data-no-fx]):active {
+  transform: translate3d(0, 0, 0) scale(0.965);
+  transition-duration: 95ms;
+}
+
+/* Primary/success buttons keep stronger luminous blue/emerald glow on hover */
+.rr-btn-primary:not(:disabled):hover,
+.rr-btn-primary:not(:disabled):focus-visible {
+  transform: translate3d(0, -2px, 0);
+  box-shadow:
+    0 16px 32px -10px rgba(23, 105, 255, 0.58),
+    0 0 0 1px rgba(57, 139, 255, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.rr-btn-success:not(:disabled):hover,
+.rr-btn-success:not(:disabled):focus-visible {
+  transform: translate3d(0, -2px, 0);
+  box-shadow:
+    0 16px 32px -10px rgba(32, 201, 151, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Light sweep shimmer across interactive buttons on hover/focus (260ms) */
+@keyframes rr-btn-sweep {
+  from {
+    transform: translate3d(-125%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(240%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.rr-btn-interactive {
+  position: relative;
+  overflow: hidden;
+}
+
+.rr-btn-interactive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.38),
+    transparent
+  );
+  transform: translate3d(-125%, 0, 0) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rr-btn-interactive:not(:disabled):hover::after,
+.rr-btn-interactive:not(:disabled):focus-visible::after {
+  animation: rr-btn-sweep 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Click/tap ripple spawned inside any enabled button (270ms) */
+.rr-ripple-host {
+  position: relative;
+}
+
+.rr-ripple-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes rr-btn-ripple-pop {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.45;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.rr-ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(57, 139, 255, 0.32);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: rr-btn-ripple-pop 270ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rr-btn-primary .rr-ripple-dot,
+.rr-btn-success .rr-ripple-dot {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* Arrow buttons: slide arrow right on hover/focus (180ms) */
+button svg.lucide-arrow-right {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+button:not(:disabled):hover svg.lucide-arrow-right,
+button:not(:disabled):focus-visible svg.lucide-arrow-right {
+  transform: translate3d(4px, 0, 0);
+}
+
+/* Start Playing: play icon nudges forward (180ms) */
+button svg.lucide-play {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+button:not(:disabled):hover svg.lucide-play,
+button:not(:disabled):focus-visible svg.lucide-play {
+  transform: translate3d(3px, 0, 0) scale(1.06);
+}
+
+/* Start Playing paw-print trail (< 260ms stagger) */
+.rr-paw-trail {
+  position: absolute;
+  left: 10px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 1;
+  opacity: 0.9;
+}
+
+.rr-paw-print {
+  width: 9px;
+  height: 9px;
+  color: rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  transform: translate3d(-4px, 3px, 0) scale(0.55) rotate(-18deg);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  will-change: transform, opacity;
+}
+
+.rr-paw-print-1 {
+  transform: translate3d(-4px, -2px, 0) scale(0.55) rotate(12deg);
+  transition-delay: 35ms;
+}
+
+.rr-paw-print-2 {
+  transform: translate3d(-4px, 2px, 0) scale(0.55) rotate(-8deg);
+  transition-delay: 70ms;
+}
+
+button[data-start="true"]:not(:disabled):hover .rr-paw-print,
+button[data-start="true"]:not(:disabled):focus-visible .rr-paw-print {
+  opacity: 0.9;
+  transform: translate3d(0, 0, 0) scale(1) rotate(-10deg);
+}
+
+button[data-start="true"]:not(:disabled):hover .rr-paw-print-1,
+button[data-start="true"]:not(:disabled):focus-visible .rr-paw-print-1 {
+  transform: translate3d(0, -3px, 0) scale(1) rotate(14deg);
+}
+
+button[data-start="true"]:not(:disabled):hover .rr-paw-print-2,
+button[data-start="true"]:not(:disabled):focus-visible .rr-paw-print-2 {
+  transform: translate3d(0, 1px, 0) scale(1) rotate(-6deg);
+}
+
+/* Replay / Reset button icon spins once on hover/focus (280ms) */
+@keyframes rr-spin-once {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+button:not(:disabled):hover svg.lucide-rotate-ccw,
+button:not(:disabled):focus-visible svg.lucide-rotate-ccw {
+  animation: rr-spin-once 280ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* Success & error subtle micro-feedback on Check Path / Login / Sign Up buttons */
+@keyframes rr-btn-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.animate-rr-btn-pop {
+  animation: rr-btn-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Maze tile pop-in entrance (transform + opacity only, never blocks clicks/draws) */
+@keyframes rr-tile-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-rr-tile-pop {
+  animation: rr-tile-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle interactive glass card lift on hover and touch press */
+.rr-glass-card {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+@media (hover: hover) {
+  .rr-glass-card:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+button.rr-glass-card:active:not(:disabled),
+a.rr-glass-card:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
+}
+
+/* Pause looping animations while the tab is hidden to save CPU & battery */
+html[data-page-hidden="true"] .animate-rr-orb-a,
+html[data-page-hidden="true"] .animate-rr-orb-b,
+html[data-page-hidden="true"] .animate-rr-bubble,
+html[data-page-hidden="true"] .animate-rr-float,
+html[data-page-hidden="true"] .animate-rr-float-delayed,
+html[data-page-hidden="true"] .animate-rr-float-gentle,
+html[data-page-hidden="true"] .animate-rr-pulse-ring,
+html[data-page-hidden="true"] .animate-rr-dash,
+html[data-page-hidden="true"] .animate-rr-breathe,
+html[data-page-hidden="true"] .animate-rr-walk,
+html[data-page-hidden="true"] .animate-rr-waddle,
+html[data-page-hidden="true"] .animate-rr-swim,
+html[data-page-hidden="true"] .animate-rr-fly,
+html[data-page-hidden="true"] .animate-rr-jump,
+html[data-page-hidden="true"] .animate-rr-roll,
+html[data-page-hidden="true"] .animate-rr-tail,
+html[data-page-hidden="true"] .animate-rr-wing,
+html[data-page-hidden="true"] .animate-rr-blink,
+html[data-page-hidden="true"] .animate-rr-wave,
+html[data-page-hidden="true"] .animate-rr-heart,
+html[data-page-hidden="true"] .animate-rr-snow,
+html[data-page-hidden="true"] .animate-rr-bubble-up,
+html[data-page-hidden="true"] .animate-rr-sway,
+html[data-page-hidden="true"] .animate-rr-hop,
+html[data-page-hidden="true"] .animate-rr-climb,
+html[data-page-hidden="true"] .animate-rr-swing,
+html[data-page-hidden="true"] .animate-rr-ember,
+html[data-page-hidden="true"] .animate-rr-intro-twinkle,
+html[data-page-hidden="true"] .animate-rr-intro-wave,
+html[data-page-hidden="true"] .animate-rr-intro-wave-slow,
+html[data-page-hidden="true"] .animate-rr-intro-cloud,
+html[data-page-hidden="true"] .animate-rr-intro-particle,
+html[data-page-hidden="true"] .animate-rr-intro-halo {
+  animation-play-state: paused !important;
+}
+
+/* Calm mode while actively drawing a route: pause distracting ambient motion */
+body[data-drawing="true"] .animate-rr-orb-a,
+body[data-drawing="true"] .animate-rr-orb-b,
+body[data-drawing="true"] .animate-rr-bubble,
+body[data-drawing="true"] .animate-rr-float,
+body[data-drawing="true"] .animate-rr-float-delayed,
+body[data-drawing="true"] .animate-rr-float-gentle,
+body[data-drawing="true"] .rr-glass-card:hover {
+  animation-play-state: paused !important;
+  transform: none;
+}
+
+/* Soft moving gradient on key words ("Path", "Family") */
+@keyframes rr-word-gradient-move {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.rr-word-gradient-shift {
+  background-image: linear-gradient(
+    90deg,
+    #102447 0%,
+    #1769ff 34%,
+    #20c997 66%,
+    #1769ff 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rr-word-gradient-move 6.5s ease-in-out infinite;
+}
+
+.dark .rr-word-gradient-shift {
+  background-image: linear-gradient(
+    90deg,
+    #f5f7ff 0%,
+    #60a5fa 34%,
+    #34d399 66%,
+    #398bff 100%
+  );
+}
+
+html[data-page-hidden="true"] .rr-word-gradient-shift,
+body[data-drawing="true"] .rr-word-gradient-shift {
+  animation-play-state: paused !important;
+}
+
+/* ============================================
+   GAME ACTION CIRCLE BUTTONS (UNDO / RESET / HINT)
+   52px circles, color glow, ripple, <300ms
+   ============================================ */
+
+.rr-circle-btn {
+  --rr-glow-rgb: 139, 92, 246;
+  --rr-accent: #8b5cf6;
+  --rr-accent-dark: #a78bfa;
+  --rr-tint-bg: rgba(139, 92, 246, 0.11);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(16, 36, 71, 0.12);
+  color: #253653;
+  box-shadow:
+    0 6px 16px -8px rgba(16, 36, 71, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 190ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    background-color 180ms ease,
+    opacity 180ms ease;
+  outline: none;
+}
+
+.dark .rr-circle-btn {
+  background: rgba(17, 26, 46, 0.86);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #dcebff;
+  box-shadow:
+    0 8px 20px -10px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.rr-circle-btn-undo {
+  --rr-glow-rgb: 139, 92, 246;
+  --rr-accent: #7c3aed;
+  --rr-accent-dark: #c4b5fd;
+  --rr-tint-bg: rgba(139, 92, 246, 0.12);
+}
+
+.rr-circle-btn-reset {
+  --rr-glow-rgb: 249, 115, 22;
+  --rr-accent: #ea580c;
+  --rr-accent-dark: #fdba74;
+  --rr-tint-bg: rgba(249, 115, 22, 0.12);
+}
+
+.rr-circle-btn-hint {
+  --rr-glow-rgb: 234, 179, 8;
+  --rr-accent: #ca8a04;
+  --rr-accent-dark: #fde047;
+  --rr-tint-bg: rgba(250, 204, 21, 0.16);
+}
+
+.rr-circle-btn:disabled {
+  background: rgba(248, 250, 252, 0.72);
+  border-color: rgba(100, 116, 139, 0.18);
+  color: #64748b;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.dark .rr-circle-btn:disabled {
+  background: rgba(17, 26, 46, 0.5);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  box-shadow: none;
+}
+
+/* Override global Reset hover spin so rotation plays specifically on click/tap */
+.rr-circle-btn:hover svg.lucide-rotate-ccw,
+.rr-circle-btn:focus-visible svg.lucide-rotate-ccw {
+  animation: none;
+}
+
+/* Hover glow only on devices with true hover pointers (prevents sticky glow on phones) */
+@media (hover: hover) and (pointer: fine) {
+  .rr-circle-btn:not(:disabled):hover {
+    border-color: rgba(var(--rr-glow-rgb), 0.92);
+    color: var(--rr-accent);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), var(--rr-tint-bg));
+    box-shadow:
+      0 0 0 3px rgba(var(--rr-glow-rgb), 0.18),
+      0 0 18px 2px rgba(var(--rr-glow-rgb), 0.48),
+      0 8px 20px -8px rgba(var(--rr-glow-rgb), 0.55);
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .dark .rr-circle-btn:not(:disabled):hover {
+    color: var(--rr-accent-dark);
+    background: linear-gradient(145deg, rgba(22, 33, 58, 0.94), rgba(var(--rr-glow-rgb), 0.18));
+    box-shadow:
+      0 0 0 3px rgba(var(--rr-glow-rgb), 0.22),
+      0 0 22px 2px rgba(var(--rr-glow-rgb), 0.55),
+      inset 0 0 10px rgba(var(--rr-glow-rgb), 0.18);
+  }
+}
+
+/* Keyboard focus matches hover color glow */
+.rr-circle-btn:not(:disabled):focus-visible {
+  outline: none;
+  border-color: rgba(var(--rr-glow-rgb), 0.96);
+  color: var(--rr-accent);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), var(--rr-tint-bg));
+  box-shadow:
+    0 0 0 3px rgba(var(--rr-glow-rgb), 0.24),
+    0 0 20px 2px rgba(var(--rr-glow-rgb), 0.52),
+    0 8px 20px -8px rgba(var(--rr-glow-rgb), 0.55);
+}
+
+.dark .rr-circle-btn:not(:disabled):focus-visible {
+  color: var(--rr-accent-dark);
+  background: linear-gradient(145deg, rgba(22, 33, 58, 0.94), rgba(var(--rr-glow-rgb), 0.2));
+  box-shadow:
+    0 0 0 3px rgba(var(--rr-glow-rgb), 0.28),
+    0 0 24px 2px rgba(var(--rr-glow-rgb), 0.6),
+    inset 0 0 10px rgba(var(--rr-glow-rgb), 0.2);
+}
+
+/* Press-down feedback on mouse down or touch */
+.rr-circle-btn:not(:disabled):active {
+  transform: translate3d(0, 1px, 0) scale(0.92);
+  border-color: rgba(var(--rr-glow-rgb), 1);
+  color: var(--rr-accent);
+  box-shadow:
+    0 0 0 4px rgba(var(--rr-glow-rgb), 0.24),
+    0 0 24px 4px rgba(var(--rr-glow-rgb), 0.68);
+  transition-duration: 90ms;
+}
+
+.dark .rr-circle-btn:not(:disabled):active {
+  color: var(--rr-accent-dark);
+}
+
+/* Bright glow pulse on click or tap (260ms, clears automatically so phones never stick) */
+@keyframes rr-circle-glow-pulse {
+  0% {
+    box-shadow:
+      0 0 0 2px rgba(var(--rr-glow-rgb), 0.35),
+      0 0 16px 2px rgba(var(--rr-glow-rgb), 0.6);
+    border-color: rgba(var(--rr-glow-rgb), 1);
+    color: var(--rr-accent);
+  }
+  45% {
+    box-shadow:
+      0 0 0 5px rgba(var(--rr-glow-rgb), 0.22),
+      0 0 26px 5px rgba(var(--rr-glow-rgb), 0.72),
+      inset 0 0 10px rgba(var(--rr-glow-rgb), 0.2);
+    border-color: rgba(var(--rr-glow-rgb), 1);
+    color: var(--rr-accent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(var(--rr-glow-rgb), 0),
+      0 0 0 0 rgba(var(--rr-glow-rgb), 0);
+  }
+}
+
+.rr-circle-btn[data-pulsing="true"]:not(:disabled) {
+  animation: rr-circle-glow-pulse 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dark .rr-circle-btn[data-pulsing="true"]:not(:disabled) {
+  color: var(--rr-accent-dark);
+}
+
+/* Brief icon animations on click/tap (< 280ms) */
+@keyframes rr-undo-twist {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(-42deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes rr-reset-spin-brief {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes rr-hint-bulb-flash {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0));
+  }
+  45% {
+    transform: scale(1.16);
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0));
+  }
+}
+
+.rr-circle-btn-undo[data-pulsing="true"] .rr-circle-icon svg {
+  animation: rr-undo-twist 240ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.rr-circle-btn-reset[data-pulsing="true"] .rr-circle-icon svg {
+  animation: rr-reset-spin-brief 270ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.rr-circle-btn-hint[data-pulsing="true"] .rr-circle-icon svg {
+  animation: rr-hint-bulb-flash 260ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  fill: rgba(250, 204, 21, 0.65);
+  color: #eab308;
+}
+
+/* Color-matched circular ripple (260ms) */
+.rr-circle-ripple-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes rr-circle-ripple-pop {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(2.6);
+    opacity: 0;
+  }
+}
+
+.rr-circle-ripple-dot {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(var(--rr-glow-rgb), 0.38);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: rr-circle-ripple-pop 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Small hover / keyboard-focus tooltip above circle */
+.rr-circle-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #102447;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -6px rgba(16, 36, 71, 0.45);
+  opacity: 0;
+  z-index: 30;
+  transition: opacity 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .rr-circle-tooltip {
+  background: #f0f7ff;
+  color: #080d1b;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rr-circle-btn-wrap:hover .rr-circle-tooltip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.rr-circle-btn:focus-visible + .rr-circle-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* Reduced motion honors both OS preference and in-app setting */
+html.reduce-motion .rr-word-gradient-shift {
+  background-image: none;
+  color: inherit;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .rr-word-gradient-shift {
+    background-image: none;
+    color: inherit;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+  }
+}
+
 html.reduce-motion *,
 html.reduce-motion *::before,
 html.reduce-motion *::after {
@@ -520,4 +1317,42 @@ html.reduce-motion *::after {
 
 .text-balance {
   text-wrap: balance;
+}
+
+/* Defer layout/paint of off-screen Explore level cards (keeps scrollbars smooth on mobile) */
+.rr-cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 300px;
+}
+
+/* Lighter blur and shadows on narrow phone viewports for steady 60 fps scrolling & drawing */
+@media (max-width: 640px) {
+  .rr-glass-nav {
+    backdrop-filter: blur(8px) saturate(135%);
+    -webkit-backdrop-filter: blur(8px) saturate(135%);
+    box-shadow: 0 8px 20px -10px rgba(23, 105, 255, 0.14);
+  }
+  .rr-glass-card {
+    backdrop-filter: blur(6px) saturate(130%);
+    -webkit-backdrop-filter: blur(6px) saturate(130%);
+    box-shadow: 0 10px 24px -16px rgba(23, 105, 255, 0.16), 0 2px 8px -4px rgba(16, 36, 71, 0.05);
+  }
+  .rr-glass-panel {
+    backdrop-filter: blur(8px) saturate(135%);
+    -webkit-backdrop-filter: blur(8px) saturate(135%);
+    box-shadow: 0 12px 28px -18px rgba(23, 105, 255, 0.18), 0 2px 10px -6px rgba(16, 36, 71, 0.06);
+  }
+  .rr-glass-control {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .rr-glass-modal {
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    box-shadow: 0 18px 40px -16px rgba(23, 105, 255, 0.22);
+  }
+  .rr-circle-btn {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
 }

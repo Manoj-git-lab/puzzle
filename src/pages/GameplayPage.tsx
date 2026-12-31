@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -16,11 +16,29 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { AnimalCharacter } from '../components/AnimalCharacters';
 import { BiomeObstacle } from '../components/BiomeDecor';
-import { LevelIntroModal } from '../components/LevelIntroModal';
-import { MazeBoard } from '../components/MazeBoard';
+import { BoardZoomPan } from '../components/BoardZoomPan';
+import { GameActionCircleButton } from '../components/GameActionCircleButton';
+import { ActionButtonState, PathDrawingLoader } from '../components/Motion';
 import { GlassButton } from '../components/UI';
+
+const ColorConnectBoard = lazy(() =>
+  import('../components/ColorConnectBoard').then((m) => ({ default: m.ColorConnectBoard }))
+);
+const LevelIntroModal = lazy(() =>
+  import('../components/LevelIntroModal').then((m) => ({ default: m.LevelIntroModal }))
+);
+const MazeBoard = lazy(() =>
+  import('../components/MazeBoard').then((m) => ({ default: m.MazeBoard }))
+);
+const RingMazeBoard = lazy(() =>
+  import('../components/RingMazeBoard').then((m) => ({ default: m.RingMazeBoard }))
+);
+const WallMazeBoard = lazy(() =>
+  import('../components/WallMazeBoard').then((m) => ({ default: m.WallMazeBoard }))
+);
 import { getAnimalStory } from '../game/animalStories';
 import { audioEngine } from '../game/audio';
 import {
@@ -35,6 +53,15 @@ import {
   nodeKey,
   validatePath,
 } from '../game/engine';
+import {
+  areNeighborsOnLevel,
+  collectKeysAtNode,
+  getGuardPositionAtStep,
+  getPuzzleType,
+  isPortalEdge,
+  isRingEdgeBlockedAtStep,
+  validateColorConnect,
+} from '../game/solvers';
 import {
   AppSettings,
   LevelProgress,
@@ -52,6 +79,7 @@ interface GameplayPageProps {
   onComplete: (payload: {
     level: PuzzleLevel;
     path: string[];
+    connectPaths?: Record<string, string[]>;
     breakdown: ScoreBreakdown;
     movesUsed: number;
     timeTaken: number;
@@ -63,6 +91,7 @@ interface GameplayPageProps {
   unlockedLevelIds: string[];
   allCampaignLevels: PuzzleLevel[];
   onSwitchLevel: (levelId: string) => void;
+  guestMode?: boolean;
 }
 
 export function GameplayPage({
@@ -77,6 +106,7 @@ export function GameplayPage({
   unlockedLevelIds,
   allCampaignLevels,
   onSwitchLevel,
+  guestMode = false,
 }: GameplayPageProps) {
   const t = I18N[settings.language];
   const story = useMemo(() => getAnimalStory(level), [level]);
@@ -84,11 +114,17 @@ export function GameplayPage({
   const endK = useMemo(() => nodeKey(level.end.row, level.end.col), [level]);
   const { blockedNodes, blockedEdges } = useMemo(() => buildBlockedSets(level), [level]);
   const optimalLength = useMemo(() => {
+    if (getPuzzleType(level) === 'connect') return level.parMoves;
     const p = findShortestPathBFS(level);
     return p ? p.length - 1 : level.parMoves;
   }, [level]);
 
+  const puzzleType = useMemo(() => getPuzzleType(level), [level]);
+  const isConnect = puzzleType === 'connect';
+  const showZoomPan = puzzleType !== 'grid' || level.rows >= 7 || level.cols >= 7;
+
   const [selectedPath, setSelectedPath] = useState<string[]>([startK]);
+  const [connectPaths, setConnectPaths] = useState<Record<string, string[]>>({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [hintNode, setHintNode] = useState<string | null>(null);
@@ -99,9 +135,11 @@ export function GameplayPage({
   });
   const [invalidNode, setInvalidNode] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [isJourneying, setIsJourneying] = useState(false);
   const [journeyNode, setJourneyNode] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [checkPathError, setCheckPathError] = useState(false);
   const [checkpointsHit, setCheckpointsHit] = useState<string[]>([]);
   const [nearMissNodes, setNearMissNodes] = useState<string[]>([]);
   const [showIntro, setShowIntro] = useState(!level.isTutorial);
@@ -109,6 +147,8 @@ export function GameplayPage({
   const completionTimerRef = useRef<number | null>(null);
   const journeyIntervalRef = useRef<number | null>(null);
   const nearMissTimerRef = useRef<number | null>(null);
+  const checkErrorTimerRef = useRef<number | null>(null);
+  const invalidNodeTimerRef = useRef<number | null>(null);
   const lastNearMissSoundRef = useRef(0);
   const pathRef = useRef<string[]>([startK]);
 
@@ -129,7 +169,27 @@ export function GameplayPage({
       window.clearTimeout(nearMissTimerRef.current);
       nearMissTimerRef.current = null;
     }
+    if (checkErrorTimerRef.current) {
+      window.clearTimeout(checkErrorTimerRef.current);
+      checkErrorTimerRef.current = null;
+    }
+    if (invalidNodeTimerRef.current) {
+      window.clearTimeout(invalidNodeTimerRef.current);
+      invalidNodeTimerRef.current = null;
+    }
   }, []);
+
+  // Pause distracting ambient animations while the player is actively drawing
+  useEffect(() => {
+    if (isDrawing) {
+      document.body.dataset.drawing = 'true';
+    } else {
+      delete document.body.dataset.drawing;
+    }
+    return () => {
+      delete document.body.dataset.drawing;
+    };
+  }, [isDrawing]);
 
   useEffect(() => {
     clearTimers();
@@ -137,21 +197,33 @@ export function GameplayPage({
     const initial = [nodeKey(level.start.row, level.start.col)];
     pathRef.current = initial;
     setSelectedPath(initial);
+    setConnectPaths({});
     setElapsedSeconds(0);
     setHintsUsed(0);
     setHintNode(null);
     setHintMessage(null);
     setInvalidNode(null);
     setIsPaused(false);
+    setIsDrawing(false);
     setIsJourneying(false);
     setJourneyNode(null);
     setIsSuccess(false);
+    setCheckPathError(false);
     setCheckpointsHit([]);
     setNearMissNodes([]);
     setShowIntro(!level.isTutorial);
     setFeedback({
       type: 'idle',
-      text: `Draw a safe path from the parent to its baby! Avoid ${levelStory.theme.obstacleLabel.toLowerCase()} and sealed bridges.`,
+      text:
+        puzzleType === 'connect'
+          ? 'Join every matching animal pair with non-crossing paths and fill every tile!'
+          : puzzleType === 'sneaky'
+            ? 'Collect all food and sneak to the exit without bumping into the cats!'
+            : puzzleType === 'ring'
+              ? 'Wind from the outer ring inward to reach the center nest!'
+              : puzzleType === 'maze3d'
+                ? 'Guide the parent through the raised 3D canyon walls to its cubs!'
+                : `Draw a safe path from the parent to its baby! Avoid ${levelStory.theme.obstacleLabel.toLowerCase()}.`,
     });
     document.body.dataset.state = 'playing';
   }, [level, clearTimers]);
@@ -175,14 +247,21 @@ export function GameplayPage({
   }, [isPaused, isSuccess, isJourneying, showIntro]);
 
   useEffect(() => {
-    return () => clearTimers();
+    return () => {
+      clearTimers();
+      audioEngine.stopPendingEffects();
+    };
   }, [clearTimers]);
 
   const flashInvalid = useCallback((key: string, message: string) => {
     audioEngine.playBlocked();
     setInvalidNode(key);
     setFeedback({ type: 'error', text: message });
-    window.setTimeout(() => setInvalidNode((curr) => (curr === key ? null : curr)), 400);
+    if (invalidNodeTimerRef.current) window.clearTimeout(invalidNodeTimerRef.current);
+    invalidNodeTimerRef.current = window.setTimeout(() => {
+      invalidNodeTimerRef.current = null;
+      setInvalidNode((curr) => (curr === key ? null : curr));
+    }, 400);
   }, []);
 
   const handleSelectNode = useCallback(
@@ -234,17 +313,65 @@ export function GameplayPage({
       }
 
       const tail = current[current.length - 1];
-      if (!areOrthogonallyAdjacent(tail, key)) {
-        flashInvalid(key, 'Draw step by step along adjacent open tiles.');
+      if (!areNeighborsOnLevel(level, tail, key)) {
+        flashInvalid(key, 'Draw step by step along adjacent open spaces.');
         return;
       }
-      if (blockedEdges.has(edgeKey(tail, key))) {
-        flashInvalid(key, 'That route is blocked!');
+      const jumpedPortal = isPortalEdge(level, tail, key);
+      if (
+        !jumpedPortal &&
+        isRingEdgeBlockedAtStep(level, tail, key, current.length - 1, blockedEdges)
+      ) {
+        flashInvalid(
+          key,
+          level.ringConfig?.rotations?.length
+            ? 'That fortress wall rotated closed on this step!'
+            : 'There is a wall in the way!'
+        );
         return;
+      }
+      // Enforce ordered keys & locked gates immediately during interactive drawing
+      const gate = (level.gates ?? []).find((g) => edgeKey(g.from, g.to) === edgeKey(tail, key));
+      if (gate) {
+        let mask = 0;
+        for (const stepNode of current) {
+          mask = collectKeysAtNode(level, stepNode, mask);
+        }
+        const keyIdx = (level.keys ?? []).findIndex((k) => k.id === gate.keyId);
+        if (keyIdx === -1 || (mask & (1 << keyIdx)) === 0) {
+          const reqOrder = keyIdx >= 0 ? level.keys?.[keyIdx]?.order : undefined;
+          flashInvalid(
+            key,
+            reqOrder !== undefined && reqOrder > 1
+              ? `Gate locked! Collect keys in order (before Key ${reqOrder}).`
+              : 'That gate is locked! Pick up the matching key first.'
+          );
+          return;
+        }
+      }
+      // Warn immediately if stepping onto a sleeping or patrolling cat
+      const nextStepIdx = current.length;
+      for (const g of level.guards ?? []) {
+        const gNext = getGuardPositionAtStep(g, nextStepIdx);
+        const gPrev = getGuardPositionAtStep(g, nextStepIdx - 1);
+        if (key === gNext || (g.kind === 'patrol' && tail === gNext && key === gPrev)) {
+          flashInvalid(
+            key,
+            g.kind === 'sleeping'
+              ? `Shh! ${g.name} is sleeping there — sneak around!`
+              : `Watch out! ${g.name} is patrolling there!`
+          );
+          return;
+        }
       }
 
-      if (meta?.viaDraw) audioEngine.playDrawTick(current.length);
-      else audioEngine.playNodeSelect(current.length);
+      if (jumpedPortal) {
+        audioEngine.playCheckpoint();
+      } else if (meta?.viaDraw) {
+        audioEngine.playDrawTick(current.length);
+      } else {
+        audioEngine.playNodeSelect(current.length);
+      }
 
       const nextPath = [...current, key];
       pathRef.current = nextPath;
@@ -254,6 +381,11 @@ export function GameplayPage({
         setFeedback({
           type: 'success',
           text: `${story.parentName} reached ${story.babyName}! Release or press Check Path to reunite them.`,
+        });
+      } else if (jumpedPortal) {
+        setFeedback({
+          type: 'info',
+          text: `Teleported through a crystal portal! Step ${nextPath.length - 1}.`,
         });
       } else {
         setFeedback({
@@ -269,6 +401,7 @@ export function GameplayPage({
       hintNode,
       blockedNodes,
       blockedEdges,
+      level,
       startK,
       endK,
       flashInvalid,
@@ -325,17 +458,30 @@ export function GameplayPage({
     audioEngine.playReset();
     pathRef.current = [startK];
     setSelectedPath([startK]);
+    setConnectPaths({});
     setCheckpointsHit([]);
     setNearMissNodes([]);
     setHintNode(null);
     setHintMessage(null);
     setInvalidNode(null);
     setIsPaused(false);
-    setFeedback({ type: 'idle', text: 'Draw a safe path from the parent to its baby!' });
-  }, [isSuccess, isJourneying, startK]);
+    setFeedback({
+      type: 'idle',
+      text: isConnect
+        ? 'Join every matching animal pair and fill every tile!'
+        : 'Draw a safe path from the parent to its baby!',
+    });
+  }, [isSuccess, isJourneying, startK, isConnect]);
+
+  const hintsRemaining =
+    level.maxHints !== undefined ? Math.max(0, level.maxHints - hintsUsed) : null;
 
   const handleHint = useCallback(() => {
     if (isPaused || isSuccess || isJourneying) return;
+    if (level.maxHints !== undefined && hintsUsed >= level.maxHints) {
+      setFeedback({ type: 'info', text: `No hints left (${hintsUsed}/${level.maxHints} used). You’ve got this!` });
+      return;
+    }
     const hint = getNextHint(level, selectedPath);
     audioEngine.playHint();
     setHintsUsed((h) => h + 1);
@@ -346,7 +492,7 @@ export function GameplayPage({
     if (hint.backtrackTo !== undefined && hint.backtrackTo < selectedPath.length - 1) {
       onNotify('warning', hint.message);
     }
-  }, [isPaused, isSuccess, isJourneying, level, selectedPath, onHintUsed, onNotify]);
+  }, [isPaused, isSuccess, isJourneying, level, hintsUsed, selectedPath, onHintUsed, onNotify]);
 
   const handleTogglePause = useCallback(() => {
     if (isSuccess || isJourneying) return;
@@ -359,6 +505,9 @@ export function GameplayPage({
       const result = validatePath(level, pathToRun);
       if (!result.valid) {
         audioEngine.playBlocked();
+        setCheckPathError(true);
+        if (checkErrorTimerRef.current) window.clearTimeout(checkErrorTimerRef.current);
+        checkErrorTimerRef.current = window.setTimeout(() => setCheckPathError(false), 950);
         const msg =
           result.status === 'incomplete'
             ? 'Almost there! Find a path to the baby.'
@@ -369,10 +518,15 @@ export function GameplayPage({
         }
         if (result.invalidIndex !== undefined && pathToRun[result.invalidIndex]) {
           setInvalidNode(pathToRun[result.invalidIndex]);
-          window.setTimeout(() => setInvalidNode(null), 400);
+          if (invalidNodeTimerRef.current) window.clearTimeout(invalidNodeTimerRef.current);
+          invalidNodeTimerRef.current = window.setTimeout(() => {
+            invalidNodeTimerRef.current = null;
+            setInvalidNode(null);
+          }, 400);
         }
         return;
       }
+      setCheckPathError(false);
 
       const movesUsed = Math.max(0, pathToRun.length - 1);
       const breakdown = calculateScore(level, movesUsed, elapsedSeconds, hintsUsed);
@@ -436,8 +590,39 @@ export function GameplayPage({
   );
 
   const handleCheckPath = useCallback(() => {
+    if (isConnect) {
+      if (isPaused || isSuccess) return;
+      const res = validateColorConnect(level, connectPaths);
+      if (!res.valid) {
+        audioEngine.playBlocked();
+        setCheckPathError(true);
+        if (checkErrorTimerRef.current) window.clearTimeout(checkErrorTimerRef.current);
+        checkErrorTimerRef.current = window.setTimeout(() => setCheckPathError(false), 950);
+        setFeedback({ type: res.status === 'incomplete' || res.status === 'empty_tiles' ? 'info' : 'error', text: res.message });
+        return;
+      }
+      setCheckPathError(false);
+      const totalMoves = Object.values(connectPaths).reduce((sum, arr) => sum + Math.max(0, arr.length - 1), 0);
+      const breakdown = calculateScore(level, totalMoves, elapsedSeconds, hintsUsed);
+      setIsSuccess(true);
+      audioEngine.playVictory();
+      setFeedback({ type: 'success', text: `FAMILY REUNITED! ${story.reunionText}` });
+      onNotify('success', `ALL PAIRS CONNECTED! +${breakdown.totalScore} points`);
+      completionTimerRef.current = window.setTimeout(() => {
+        onComplete({
+          level,
+          path: [],
+          connectPaths,
+          breakdown,
+          movesUsed: totalMoves,
+          timeTaken: elapsedSeconds,
+          hintsUsed,
+        });
+      }, 900);
+      return;
+    }
     startValidatedJourney(selectedPath);
-  }, [startValidatedJourney, selectedPath]);
+  }, [isConnect, isPaused, isSuccess, level, connectPaths, elapsedSeconds, hintsUsed, story.reunionText, onNotify, onComplete, startValidatedJourney, selectedPath]);
 
   const handleDrawRelease = useCallback(
     (reachedEnd: boolean, currentPathLength: number, finalPath: string[]) => {
@@ -451,6 +636,13 @@ export function GameplayPage({
     },
     [isPaused, isSuccess, isJourneying, startValidatedJourney]
   );
+
+  const handleSimpleDrawRelease = useCallback(
+    (fp: string[]) => handleDrawRelease(fp[fp.length - 1] === endK, fp.length, fp),
+    [handleDrawRelease, endK]
+  );
+
+  const handleResume = useCallback(() => setIsPaused(false), []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -484,20 +676,33 @@ export function GameplayPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showIntro, handleTogglePause, handleUndo, handleReset, handleHint, handleCheckPath, selectedPath, endK]);
 
-  const movesUsed = Math.max(0, selectedPath.length - 1);
+  const movesUsed = isConnect
+    ? Object.values(connectPaths).reduce((sum, arr) => sum + Math.max(0, arr.length - 1), 0)
+    : Math.max(0, selectedPath.length - 1);
   const liveScorePreview = calculateScore(level, Math.max(movesUsed, optimalLength), elapsedSeconds, hintsUsed);
   const progressPct = Math.min(100, Math.round((movesUsed / Math.max(1, optimalLength)) * 100));
-  const atFinish = selectedPath[selectedPath.length - 1] === endK;
+  const atFinish = isConnect
+    ? validateColorConnect(level, connectPaths).valid
+    : selectedPath[selectedPath.length - 1] === endK;
+  const checkPathState: ActionButtonState = isSuccess
+    ? 'success'
+    : isJourneying
+      ? 'loading'
+      : checkPathError
+        ? 'error'
+        : 'idle';
 
   return (
     <main className="min-h-[calc(100vh-5rem)] rr-grid-bg">
       {showIntro && (
-        <LevelIntroModal
-          level={level}
-          story={story}
-          onStart={() => setShowIntro(false)}
-          onSkip={() => setShowIntro(false)}
-        />
+        <Suspense fallback={null}>
+          <LevelIntroModal
+            level={level}
+            story={story}
+            onStart={() => setShowIntro(false)}
+            onSkip={() => setShowIntro(false)}
+          />
+        </Suspense>
       )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
@@ -567,6 +772,15 @@ export function GameplayPage({
           </div>
         </div>
 
+        {guestMode && (
+          <p
+            data-testid="guest-notice"
+            className="mb-4 text-xs font-medium text-[#637795] dark:text-[#A6B1C8]"
+          >
+            Guest progress is saved only in this browser and does not appear on the global leaderboard.
+          </p>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Interactive Maze Column */}
           <div className="lg:col-span-8 flex flex-col gap-5">
@@ -595,32 +809,86 @@ export function GameplayPage({
                 <p className="text-[11px] font-medium text-[#637795] dark:text-[#A6B1C8]">Hints</p>
                 <p data-testid="game-hints" className="text-base sm:text-xl font-mono font-bold tabular-nums text-[#102447] dark:text-[#F5F7FF]">
                   {hintsUsed}
+                  {level.maxHints !== undefined && (
+                    <span className="text-xs font-normal text-[#637795] dark:text-[#A6B1C8]/70">/{level.maxHints}</span>
+                  )}
                 </p>
               </div>
             </div>
 
-            <div className="py-1">
-              <MazeBoard
-                level={level}
-                selectedPath={selectedPath}
-                hintNode={hintNode}
-                invalidNode={invalidNode}
-                isPaused={isPaused}
-                isJourneying={isJourneying}
-                overrideParentNode={journeyNode}
-                isSuccess={isSuccess}
-                checkpointsHit={checkpointsHit}
-                nearMissNodes={nearMissNodes}
-                showCoords={settings.showGridCoords}
-                highContrast={settings.highContrastNodes}
-                onSelectNode={handleSelectNode}
-                onDrawObstacle={handleDrawObstacle}
-                onDrawRelease={handleDrawRelease}
-                onCheckpointHit={handleCheckpointHit}
-                onNearMiss={handleNearMiss}
-                onResume={() => setIsPaused(false)}
-              />
-            </div>
+            <motion.div
+              key={level.id}
+              initial={{ opacity: 0, scale: 0.985, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="py-1"
+            >
+              <BoardZoomPan showControls={showZoomPan}>
+                <Suspense fallback={<PathDrawingLoader label="Loading board..." compact />}>
+                {puzzleType === 'connect' ? (
+                  <ColorConnectBoard
+                    level={level}
+                    connectPaths={connectPaths}
+                    onChangePaths={setConnectPaths}
+                    onDrawingChange={setIsDrawing}
+                    isPaused={isPaused}
+                    isSuccess={isSuccess}
+                  />
+                ) : puzzleType === 'ring' ? (
+                  <RingMazeBoard
+                    level={level}
+                    selectedPath={selectedPath}
+                    hintNode={hintNode}
+                    invalidNode={invalidNode}
+                    isPaused={isPaused}
+                    isJourneying={isJourneying}
+                    overrideParentNode={journeyNode}
+                    isSuccess={isSuccess}
+                    onSelectNode={handleSelectNode}
+                    onDrawingChange={setIsDrawing}
+                    onDrawRelease={handleSimpleDrawRelease}
+                  />
+                ) : puzzleType === 'wall' || puzzleType === 'sneaky' || puzzleType === 'maze3d' ? (
+                  <WallMazeBoard
+                    level={level}
+                    selectedPath={selectedPath}
+                    hintNode={hintNode}
+                    invalidNode={invalidNode}
+                    isPaused={isPaused}
+                    isJourneying={isJourneying}
+                    overrideParentNode={journeyNode}
+                    isSuccess={isSuccess}
+                    is3D={puzzleType === 'maze3d'}
+                    onSelectNode={handleSelectNode}
+                    onDrawingChange={setIsDrawing}
+                    onDrawRelease={handleSimpleDrawRelease}
+                  />
+                ) : (
+                  <MazeBoard
+                    level={level}
+                    selectedPath={selectedPath}
+                    hintNode={hintNode}
+                    invalidNode={invalidNode}
+                    isPaused={isPaused}
+                    isJourneying={isJourneying}
+                    overrideParentNode={journeyNode}
+                    isSuccess={isSuccess}
+                    checkpointsHit={checkpointsHit}
+                    nearMissNodes={nearMissNodes}
+                    showCoords={settings.showGridCoords}
+                    highContrast={settings.highContrastNodes}
+                    onSelectNode={handleSelectNode}
+                    onDrawingChange={setIsDrawing}
+                    onDrawObstacle={handleDrawObstacle}
+                    onDrawRelease={handleDrawRelease}
+                    onCheckpointHit={handleCheckpointHit}
+                    onNearMiss={handleNearMiss}
+                    onResume={handleResume}
+                  />
+                )}
+                </Suspense>
+              </BoardZoomPan>
+            </motion.div>
 
             {/* Live Validation Glass Banner */}
             <div
@@ -659,38 +927,51 @@ export function GameplayPage({
                 variant={atFinish ? 'success' : 'primary'}
                 onClick={handleCheckPath}
                 disabled={isPaused || isSuccess || isJourneying}
+                actionState={checkPathState}
                 className="col-span-2 sm:flex-1 px-5 py-3 text-sm"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{isJourneying ? 'Traveling...' : t.checkPath}</span>
+                {checkPathState !== 'loading' && <CheckCircle2 className="w-4 h-4" />}
+                <span>
+                  {isSuccess
+                    ? 'Reunited!'
+                    : isJourneying
+                      ? 'Traveling...'
+                      : checkPathError
+                        ? 'Try Again'
+                        : t.checkPath}
+                </span>
               </GlassButton>
-              <GlassButton
-                variant="glass"
-                onClick={handleUndo}
-                disabled={isPaused || isSuccess || isJourneying || selectedPath.length <= 1}
-                className="px-4 py-3 text-sm"
-              >
-                <Undo2 className="w-4 h-4" />
-                <span>{t.undo}</span>
-              </GlassButton>
-              <GlassButton
-                variant="glass"
-                onClick={handleReset}
-                disabled={isSuccess || isJourneying}
-                className="px-4 py-3 text-sm"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>{t.reset}</span>
-              </GlassButton>
-              <GlassButton
-                variant="glass"
-                onClick={handleHint}
-                disabled={isPaused || isSuccess || isJourneying}
-                className="col-span-2 sm:col-span-1 px-4 py-3 text-sm text-[#1769FF] dark:text-[#DCEBFF]"
-              >
-                <Lightbulb className="w-4 h-4 text-[#1769FF] dark:text-[#398BFF]" />
-                <span>{t.hint}</span>
-              </GlassButton>
+              <div className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-3">
+                <GameActionCircleButton
+                  variant="undo"
+                  ariaLabel={t.undo}
+                  tooltip={t.undo}
+                  onClick={handleUndo}
+                  disabled={isPaused || isSuccess || isJourneying || selectedPath.length <= 1}
+                >
+                  <Undo2 className="w-[19px] h-[19px]" aria-hidden="true" />
+                </GameActionCircleButton>
+                <GameActionCircleButton
+                  variant="reset"
+                  ariaLabel={t.reset}
+                  tooltip={t.reset}
+                  onClick={handleReset}
+                  disabled={isSuccess || isJourneying}
+                >
+                  <RotateCcw className="w-[19px] h-[19px]" aria-hidden="true" />
+                </GameActionCircleButton>
+                <GameActionCircleButton
+                  variant="hint"
+                  ariaLabel={
+                    hintsRemaining !== null ? `${t.hint} (${hintsRemaining} left)` : t.hint
+                  }
+                  tooltip={hintsRemaining !== null ? `${t.hint} (${hintsRemaining})` : t.hint}
+                  onClick={handleHint}
+                  disabled={isPaused || isSuccess || isJourneying || hintsRemaining === 0}
+                >
+                  <Lightbulb className="w-[19px] h-[19px]" aria-hidden="true" />
+                </GameActionCircleButton>
+              </div>
             </div>
           </div>
 
@@ -750,17 +1031,62 @@ export function GameplayPage({
                     <span>Selected Path</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[#FFEFF2] border border-[#F05265]/60 flex items-center justify-center overflow-hidden shrink-0">
-                      <BiomeObstacle biome={story.biome} />
-                    </span>
+                    {puzzleType === 'grid' ? (
+                      <span className="w-6 h-6 rounded-md bg-[#FFEFF2] border border-[#F05265]/60 flex items-center justify-center overflow-hidden shrink-0">
+                        <BiomeObstacle biome={story.biome} />
+                      </span>
+                    ) : (
+                      <span
+                        className="w-6 h-6 rounded-md border flex items-center justify-center shrink-0"
+                        style={{
+                          borderColor: `${story.theme.accentHex}66`,
+                          backgroundColor: `${story.theme.accentHex}18`,
+                        }}
+                      >
+                        <span
+                          className="w-3.5 h-1 rounded-full"
+                          style={{ backgroundColor: story.theme.accentHex }}
+                        />
+                      </span>
+                    )}
                     <span className="truncate">{story.theme.obstacleLabel}</span>
                   </div>
-                  <div className="flex items-center gap-2 col-span-2">
-                    <span className="w-5 h-5 rounded-md border border-dashed border-[#F05265] flex items-center justify-center shrink-0">
-                      <span className="w-0.5 h-3.5 bg-[#F05265] rounded-full" />
-                    </span>
-                    <span>Sealed Bridge (cannot cross directly)</span>
-                  </div>
+                  {puzzleType === 'grid' && (
+                    <div className="flex items-center gap-2 col-span-2">
+                      <span className="w-5 h-5 rounded-md border border-dashed border-[#F05265] flex items-center justify-center shrink-0">
+                        <span className="w-0.5 h-3.5 bg-[#F05265] rounded-full" />
+                      </span>
+                      <span>Sealed Bridge (cannot cross directly)</span>
+                    </div>
+                  )}
+                  {Boolean(level.keys?.length) && (
+                    <div className="flex items-center gap-2 col-span-2">
+                      <span className="w-5 h-5 rounded-md border border-[#D97706]/50 bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold flex items-center justify-center shrink-0">
+                        1
+                      </span>
+                      <span>
+                        {level.keys?.some((k) => k.order != null)
+                          ? 'Ordered Keys (collect in number order)'
+                          : 'Keys unlock matching gates'}
+                      </span>
+                    </div>
+                  )}
+                  {Boolean(level.portals?.length) && (
+                    <div className="flex items-center gap-2 col-span-2">
+                      <span className="w-5 h-5 rounded-full border-2 border-dashed border-[#14B8A6] text-[#0D9488] text-[9px] font-bold flex items-center justify-center shrink-0">
+                        A
+                      </span>
+                      <span>Paired Portals (teleport between twins)</span>
+                    </div>
+                  )}
+                  {Boolean(level.ringConfig?.rotations?.length) && (
+                    <div className="flex items-center gap-2 col-span-2">
+                      <span className="w-5 h-5 rounded-md border border-[#334155]/40 bg-[#E2E8F0] text-[#1E293B] text-[10px] font-bold flex items-center justify-center shrink-0">
+                        ↻
+                      </span>
+                      <span>Rotating Rings (walls shift on step interval)</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

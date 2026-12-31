@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Edit3 } from 'lucide-react';
+import { ScrollReveal } from '../components/Motion';
 import { AchievementIcon, GlassButton, PlayerAvatar, StarRating } from '../components/UI';
 import { ACHIEVEMENTS, AVATAR_PRESETS } from '../game/data';
 import { computePlayerStats, evaluateAchievements, formatTime } from '../game/engine';
@@ -41,6 +42,7 @@ export function ProfilePage({
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 space-y-8">
       {/* Glass Profile Card */}
+      <ScrollReveal>
       <section className="rr-glass-panel rounded-[2rem] p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
           <div className="flex items-center gap-5">
@@ -179,8 +181,10 @@ export function ProfilePage({
           </div>
         </div>
       </section>
+      </ScrollReveal>
 
       {/* Earned Badges */}
+      <ScrollReveal delay={0.05}>
       <section className="rr-glass-panel rounded-3xl p-6 sm:p-7">
         <h2 className="text-lg font-bold text-[#102447] dark:text-[#F5F7FF] mb-4">
           Earned Achievements
@@ -210,8 +214,10 @@ export function ProfilePage({
           </div>
         )}
       </section>
+      </ScrollReveal>
 
       {/* Game History */}
+      <ScrollReveal delay={0.08}>
       <section className="rr-glass-panel rounded-3xl p-6 sm:p-7">
         <h2 className="text-lg font-bold text-[#102447] dark:text-[#F5F7FF] mb-4">Game History</h2>
         {state.history.length === 0 ? (
@@ -257,6 +263,7 @@ export function ProfilePage({
           </div>
         )}
       </section>
+      </ScrollReveal>
     </main>
   );
 }

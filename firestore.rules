@@ -1,0 +1,224 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'username',
+          'avatarId',
+          'streakDays',
+          'completedLevels',
+          'totalPoints',
+          'weeklyPoints',
+          'monthlyPoints',
+          'unlockedLevelNumbers',
+          'progressMap',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'username',
+          'email',
+          'avatarId',
+          'bio',
+          'streakDays',
+          'lastPlayedDate',
+          'completedLevels',
+          'totalPoints',
+          'weeklyPoints',
+          'monthlyPoints',
+          'unlockedLevelNumbers',
+          'progressMap',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isBoundedString(data.username, 1, 60)
+        && (!('email' in data) || isBoundedString(data.email, 0, 160))
+        && isBoundedString(data.avatarId, 1, 32)
+        && data.avatarId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('bio' in data) || isBoundedString(data.bio, 0, 240))
+        && isBoundedInt(data.streakDays, 1, 10000)
+        && (!('lastPlayedDate' in data) || data.lastPlayedDate == null || isBoundedString(data.lastPlayedDate, 0, 32))
+        && isBoundedInt(data.completedLevels, 0, 100)
+        && data.completedLevels <= data.progressMap.size()
+        && isBoundedInt(data.totalPoints, 0, 500000)
+        && data.totalPoints <= (data.completedLevels + 1) * 4500
+        && isBoundedInt(data.weeklyPoints, 0, 500000)
+        && data.weeklyPoints <= data.totalPoints
+        && isBoundedInt(data.monthlyPoints, 0, 500000)
+        && data.monthlyPoints <= data.totalPoints
+        && data.unlockedLevelNumbers is list
+        && data.unlockedLevelNumbers.size() >= 1
+        && data.unlockedLevelNumbers.size() <= 105
+        && data.unlockedLevelNumbers.size() <= data.completedLevels + 1
+        && data.unlockedLevelNumbers[0] == 1
+        && data.unlockedLevelNumbers[data.unlockedLevelNumbers.size() - 1] is int
+        && data.unlockedLevelNumbers[data.unlockedLevelNumbers.size() - 1] <= data.completedLevels + 1
+        && data.progressMap is map
+        && data.progressMap.size() <= 105
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'username',
+          'avatarId',
+          'totalPoints',
+          'weeklyPoints',
+          'monthlyPoints',
+          'completedLevels',
+          'weeklyCompletedLevels',
+          'monthlyCompletedLevels',
+          'totalStars',
+          'lastRunAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'username',
+          'avatarId',
+          'totalPoints',
+          'weeklyPoints',
+          'monthlyPoints',
+          'completedLevels',
+          'weeklyCompletedLevels',
+          'monthlyCompletedLevels',
+          'totalStars',
+          'lastRunAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isBoundedString(data.username, 1, 60)
+        && isBoundedString(data.avatarId, 1, 32)
+        && data.avatarId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isBoundedInt(data.completedLevels, 0, 100)
+        && isBoundedInt(data.totalPoints, 0, 500000)
+        && data.totalPoints <= (data.completedLevels + 1) * 4500
+        && isBoundedInt(data.weeklyPoints, 0, 500000)
+        && data.weeklyPoints <= data.totalPoints
+        && isBoundedInt(data.monthlyPoints, 0, 500000)
+        && data.monthlyPoints <= data.totalPoints
+        && isBoundedInt(data.weeklyCompletedLevels, 0, 100)
+        && data.weeklyCompletedLevels <= data.completedLevels
+        && isBoundedInt(data.monthlyCompletedLevels, 0, 100)
+        && data.monthlyCompletedLevels <= data.completedLevels
+        && isBoundedInt(data.totalStars, 0, 300)
+        && data.totalStars <= data.completedLevels * 3
+        && isBoundedString(data.lastRunAt, 0, 40)
+        && data.updatedAt is timestamp;
+    }
+
+    // Private per-user profile & verified progress (contains email PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'email',
+          'avatarId',
+          'bio',
+          'streakDays',
+          'lastPlayedDate',
+          'completedLevels',
+          'totalPoints',
+          'weeklyPoints',
+          'monthlyPoints',
+          'unlockedLevelNumbers',
+          'progressMap',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId);
+    }
+
+    // Public non-PII leaderboard standings
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if request.query.limit <= 50 && resource.data.totalPoints >= 0;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'avatarId',
+          'totalPoints',
+          'weeklyPoints',
+          'monthlyPoints',
+          'completedLevels',
+          'weeklyCompletedLevels',
+          'monthlyCompletedLevels',
+          'totalStars',
+          'lastRunAt',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId);
+    }
+  }
+}

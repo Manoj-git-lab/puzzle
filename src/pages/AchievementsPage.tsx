@@ -1,4 +1,5 @@
 import { Flame, Lock, Trophy } from 'lucide-react';
+import { ScrollReveal } from '../components/Motion';
 import { AchievementIcon, ProgressBar } from '../components/UI';
 import { ACHIEVEMENTS } from '../game/data';
 import { computePlayerStats, evaluateAchievements } from '../game/engine';
@@ -95,10 +96,10 @@ export function AchievementsPage({ state }: { state: PersistedState }) {
 
       {/* Achievement cards grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {list.map((ach) => (
+        {list.map((ach, idx) => (
+          <ScrollReveal key={ach.id} delay={Math.min(idx % 3, 2) * 0.04} className="flex">
           <div
-            key={ach.id}
-            className={`rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 ${
+            className={`w-full rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 ${
               ach.earned
                 ? 'rr-glass-card border-[#20C997]/40'
                 : 'bg-white/55 dark:bg-[#0D1426]/60 border border-white/70 dark:border-white/[0.07] backdrop-blur-md'
@@ -143,6 +144,7 @@ export function AchievementsPage({ state }: { state: PersistedState }) {
               />
             </div>
           </div>
+          </ScrollReveal>
         ))}
       </div>
     </main>

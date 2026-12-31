@@ -10,6 +10,7 @@ interface Particle {
   rotation: number;
   vRot: number;
   alpha: number;
+  delay: number;
 }
 
 const COLORS = ['#1769FF', '#398BFF', '#DCEBFF', '#20C997', '#72B0FF'];
@@ -50,6 +51,7 @@ export function VictoryConfetti({ active }: { active: boolean }) {
       rotation: Math.random() * Math.PI * 2,
       vRot: (Math.random() - 0.5) * 0.22,
       alpha: 1,
+      delay: Math.floor(idx / 12) * 0.14 + Math.random() * 0.08,
     }));
 
     let rafId = 0;
@@ -65,11 +67,15 @@ export function VictoryConfetti({ active }: { active: boolean }) {
 
       let alive = 0;
       for (const p of pool) {
+        if (elapsed < p.delay) {
+          alive += 1;
+          continue;
+        }
         p.vy += 12 * dt;
         p.x += p.vx * dt * 60;
         p.y += p.vy * dt * 60;
         p.rotation += p.vRot;
-        if (elapsed > 1.8) {
+        if (elapsed - p.delay > 1.8) {
           p.alpha = Math.max(0, p.alpha - dt * 0.9);
         }
         if (p.alpha <= 0 || p.y > canvas.height + 40) continue;
@@ -84,7 +90,7 @@ export function VictoryConfetti({ active }: { active: boolean }) {
         ctx.restore();
       }
 
-      if (alive > 0 && elapsed < 4.5) {
+      if (alive > 0 && elapsed < 5.2) {
         rafId = requestAnimationFrame(tick);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);

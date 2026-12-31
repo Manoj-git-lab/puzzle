@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private authenticated player profile and server-verified rescue progress (never stores passwords).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 160 },
+        "avatarId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bio": { "type": "string", "maxLength": 240 },
+        "streakDays": { "type": "integer" },
+        "lastPlayedDate": { "type": "string", "maxLength": 32 },
+        "completedLevels": { "type": "integer" },
+        "totalPoints": { "type": "integer" },
+        "weeklyPoints": { "type": "integer" },
+        "monthlyPoints": { "type": "integer" },
+        "unlockedLevelNumbers": { "type": "array" },
+        "progressMap": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "username",
+        "avatarId",
+        "streakDays",
+        "completedLevels",
+        "totalPoints",
+        "weeklyPoints",
+        "monthlyPoints",
+        "unlockedLevelNumbers",
+        "progressMap",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, non-PII global/weekly/monthly player ranking derived from server-validated puzzle routes.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "avatarId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "totalPoints": { "type": "integer" },
+        "weeklyPoints": { "type": "integer" },
+        "monthlyPoints": { "type": "integer" },
+        "completedLevels": { "type": "integer" },
+        "weeklyCompletedLevels": { "type": "integer" },
+        "monthlyCompletedLevels": { "type": "integer" },
+        "totalStars": { "type": "integer" },
+        "lastRunAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "username",
+        "avatarId",
+        "totalPoints",
+        "weeklyPoints",
+        "monthlyPoints",
+        "completedLevels",
+        "weeklyCompletedLevels",
+        "monthlyCompletedLevels",
+        "totalStars",
+        "lastRunAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private per-user profile and verified game progress. Owner-only read/write; contains email PII."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard standings. Readable by all; writable only by verified owner within strict bounds."
+    }
+  }
+}

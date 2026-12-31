@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Moon, Sun, Trash2 } from 'lucide-react';
+import { Moon, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { ScrollReveal } from '../components/Motion';
 import { ConfirmModal, GlassButton } from '../components/UI';
 import { AppSettings, LanguageCode, MotionMode, PageRoute, UserProfile } from '../game/types';
 
@@ -45,23 +46,27 @@ function ToggleRow({
 export function SettingsPage({
   settings,
   profile,
+  guestActive = false,
   onUpdateSettings,
   onSignOut,
   onResetAllProgress,
+  onReplayIntro,
   onNavigate,
 }: {
   settings: AppSettings;
   profile: UserProfile;
+  guestActive?: boolean;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onSignOut: () => void;
   onResetAllProgress: () => void;
+  onReplayIntro: () => void;
   onNavigate: (route: PageRoute) => void;
 }) {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 space-y-6">
-      <div className="mb-2">
+      <ScrollReveal className="mb-2">
         <p className="text-xs font-semibold tracking-wide text-[#1769FF] dark:text-[#398BFF] mb-1.5">
           Preferences
         </p>
@@ -71,9 +76,10 @@ export function SettingsPage({
         <p className="mt-2 text-sm text-[#637795] dark:text-[#A6B1C8]">
           Tune audio, theme, animations, language, and accessibility options. All preferences save automatically.
         </p>
-      </div>
+      </ScrollReveal>
 
       {/* Audio */}
+      <ScrollReveal delay={0.04}>
       <section className="rr-glass-panel rounded-3xl px-6 py-2 divide-y divide-[#DCEBFF] dark:divide-white/[0.08]">
         <h2 className="py-4 text-sm font-bold text-[#102447] dark:text-[#F5F7FF]">Audio</h2>
         <ToggleRow
@@ -89,8 +95,10 @@ export function SettingsPage({
           onChange={(v) => onUpdateSettings({ musicEnabled: v })}
         />
       </section>
+      </ScrollReveal>
 
       {/* Appearance & Motion */}
+      <ScrollReveal delay={0.08}>
       <section className="rr-glass-panel rounded-3xl p-6 space-y-5">
         <h2 className="text-sm font-bold text-[#102447] dark:text-[#F5F7FF]">Appearance &amp; Motion</h2>
 
@@ -166,9 +174,24 @@ export function SettingsPage({
             <option value="fr">Français</option>
           </select>
         </div>
+
+        <div className="pt-4 border-t border-[#DCEBFF] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-[#102447] dark:text-[#F5F7FF]">Opening Animation</p>
+            <p className="text-xs text-[#637795] dark:text-[#A6B1C8] mt-0.5">
+              Watch the cinematic RouteRiddle opening journey again anytime.
+            </p>
+          </div>
+          <GlassButton type="button" variant="secondary" size="sm" onClick={onReplayIntro}>
+            <Sparkles className="w-3.5 h-3.5 text-[#1769FF] dark:text-[#398BFF]" />
+            Watch Story
+          </GlassButton>
+        </div>
       </section>
+      </ScrollReveal>
 
       {/* Accessibility */}
+      <ScrollReveal delay={0.1}>
       <section className="rr-glass-panel rounded-3xl px-6 py-2 divide-y divide-[#DCEBFF] dark:divide-white/[0.08]">
         <h2 className="py-4 text-sm font-bold text-[#102447] dark:text-[#F5F7FF]">Accessibility</h2>
         <ToggleRow
@@ -184,8 +207,10 @@ export function SettingsPage({
           onChange={(v) => onUpdateSettings({ showGridCoords: v })}
         />
       </section>
+      </ScrollReveal>
 
       {/* Account & Data */}
+      <ScrollReveal delay={0.12}>
       <section className="rr-glass-panel rounded-3xl p-6 space-y-4">
         <h2 className="text-sm font-bold text-[#102447] dark:text-[#F5F7FF]">Account &amp; Local Data</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -194,8 +219,17 @@ export function SettingsPage({
           </div>
           {profile.isAuthenticated ? (
             <GlassButton type="button" variant="secondary" size="sm" onClick={onSignOut}>
-              Sign Out
+              Log Out
             </GlassButton>
+          ) : guestActive ? (
+            <div className="flex items-center gap-2">
+              <GlassButton type="button" variant="primary" size="sm" onClick={() => onNavigate('auth')}>
+                Create Account
+              </GlassButton>
+              <GlassButton type="button" variant="secondary" size="sm" onClick={onSignOut}>
+                Log Out
+              </GlassButton>
+            </div>
           ) : (
             <GlassButton type="button" variant="primary" size="sm" onClick={() => onNavigate('auth')}>
               Create Account
@@ -216,6 +250,7 @@ export function SettingsPage({
           </button>
         </div>
       </section>
+      </ScrollReveal>
 
       <ConfirmModal
         open={confirmResetOpen}

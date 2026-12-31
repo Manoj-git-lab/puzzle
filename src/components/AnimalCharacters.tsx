@@ -54,7 +54,7 @@ function getMotionClass(state: AnimalAnimState): string {
   }
 }
 
-export function AnimalCharacter({
+export const AnimalCharacter = React.memo(function AnimalCharacter({
   species,
   role = 'parent',
   state = 'idle',
@@ -613,6 +613,83 @@ export function AnimalCharacter({
             <Eyes lx={32.5} rx={40} y={24} r={isBaby ? 2.3 : 2} happy={isHappy} />
           </g>
         );
+
+      case 'bee':
+        return (
+          <g>
+            {/* Fluttering glass wings */}
+            <g className="animate-rr-wing" style={{ transformOrigin: '28px 25px', animationDuration: '0.42s' }}>
+              <ellipse cx="22" cy="20" rx="11" ry="6.5" transform="rotate(-24 22 20)" fill="#E0F2FE" opacity="0.88" stroke="#FFFFFF" strokeWidth="1.4" />
+            </g>
+            <g className="animate-rr-wing" style={{ transformOrigin: '36px 25px', animationDuration: '0.42s', animationDelay: '0.08s' }}>
+              <ellipse cx="42" cy="19" rx="10" ry="6" transform="rotate(24 42 19)" fill="#BAE6FD" opacity="0.86" stroke="#FFFFFF" strokeWidth="1.4" />
+            </g>
+            {/* Plump honey body */}
+            <ellipse cx="32" cy="36" rx="17" ry="13.5" fill="#FACC15" stroke="#B45309" strokeWidth="1.2" />
+            {/* Stripes */}
+            <rect x="20" y="25" width="5" height="22" rx="2.5" fill="#1E293B" />
+            <rect x="29" y="23" width="5.5" height="26" rx="2.7" fill="#1E293B" />
+            {/* Tiny stinger */}
+            <polygon points="15,36 9,34 15,40" fill="#1E293B" />
+            {/* Antennae */}
+            <path d="M40 24 Q44 13 49 14" stroke="#1E293B" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <circle cx="49" cy="14" r="2.6" fill="#F59E0B" />
+            <path d="M44 25 Q50 15 54 19" stroke="#1E293B" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <circle cx="54" cy="19" r="2.4" fill="#F59E0B" />
+            {/* Blush & happy face */}
+            <circle cx="43" cy="39" r="2.6" fill="#FB7185" opacity="0.5" />
+            <Eyes lx={39} rx={46} y={33} r={isBaby ? 2.4 : 2.1} happy={isHappy} />
+            <path d="M40 39 Q43 42 46 39" stroke="#1E293B" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          </g>
+        );
+
+      case 'hedgehog':
+        return (
+          <g>
+            {/* Soft spiky quill crown */}
+            <path d="M12 42 L10 30 L17 28 L18 19 L26 22 L31 15 L37 22 L44 20 L46 30 L50 42 Z" fill="#78350F" />
+            <path d="M15 41 L14 32 L22 28 L29 22 L37 26 L44 31 L46 41 Z" fill="#92400E" />
+            {/* Cream body & snout */}
+            <ellipse cx="35" cy="40" rx="16" ry="12" fill="#FDE68A" />
+            <ellipse cx="48" cy="40" rx="8" ry="6" fill="#FEF3C7" />
+            {/* Tiny paws */}
+            <ellipse cx="26" cy="51" rx="4.5" ry="2.8" fill="#B45309" />
+            <ellipse cx="40" cy="51" rx="4.5" ry="2.8" fill="#B45309" />
+            {/* Round ears */}
+            <circle cx="38" cy="29" r="4" fill="#D97706" />
+            <circle cx="38" cy="29" r="2" fill="#FDE68A" />
+            {/* Nose & blush */}
+            <circle cx="55" cy="39" r="2.6" fill="#1E293B" />
+            <circle cx="44" cy="42" r="2.5" fill="#FB7185" opacity="0.45" />
+            <Eyes lx={40} rx={47} y={36} r={isBaby ? 2.3 : 2} happy={isHappy} />
+          </g>
+        );
+
+      case 'mouse':
+        return (
+          <g>
+            {/* Curly pink tail */}
+            <path d="M18 45 Q6 44 10 33 Q14 25 20 29" fill="none" stroke="#FDA4AF" strokeWidth="3" strokeLinecap="round" className="animate-rr-tail" />
+            {/* Round ears */}
+            <circle cx="31" cy="22" r="9" fill="#94A3B8" />
+            <circle cx="31" cy="22" r="5.5" fill="#FECDD3" />
+            <circle cx="45" cy="22" r="8.5" fill="#94A3B8" />
+            <circle cx="45" cy="22" r="5" fill="#FECDD3" />
+            {/* Plump soft grey body */}
+            <ellipse cx="32" cy="42" rx="15" ry="11.5" fill="#CBD5E1" />
+            <ellipse cx="34" cy="45" rx="9" ry="7" fill="#F8FAFC" />
+            {/* Head */}
+            <ellipse cx="40" cy="33" rx="12" ry="10.5" fill="#CBD5E1" />
+            {/* Pink nose & whiskers */}
+            <circle cx="51" cy="34" r="2.8" fill="#FB7185" />
+            <line x1="50" y1="36" x2="58" y2="35" stroke="#64748B" strokeWidth="1.2" strokeLinecap="round" />
+            <line x1="50" y1="38" x2="58" y2="40" stroke="#64748B" strokeWidth="1.2" strokeLinecap="round" />
+            {/* Paws */}
+            <ellipse cx="26" cy="52" rx="4.2" ry="2.5" fill="#FDA4AF" />
+            <ellipse cx="40" cy="52" rx="4.2" ry="2.5" fill="#FDA4AF" />
+            <Eyes lx={37} rx={45} y={31} r={isBaby ? 2.3 : 2} happy={isHappy} />
+          </g>
+        );
     }
   };
 
@@ -645,4 +722,4 @@ export function AnimalCharacter({
       </svg>
     </span>
   );
-}
+});

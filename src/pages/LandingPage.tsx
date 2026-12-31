@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Compass,
   GitBranch,
+  Lock,
   Play,
   ShieldCheck,
   Sparkles,
@@ -10,34 +11,53 @@ import {
   Zap,
 } from 'lucide-react';
 import { AnimalCharacter } from '../components/AnimalCharacters';
+import {
+  HeroDescriptionReveal,
+  HeroEyebrowReveal,
+  HeroHeadlineReveal,
+  ScrollWordHeading,
+} from '../components/HeroWordAnimations';
+import { ScrollReveal, useInViewport } from '../components/Motion';
 import { GlassButton, SafeImage, StarRating, TiltCard } from '../components/UI';
 import { getAnimalStory } from '../game/animalStories';
 import { ASSETS } from '../game/data';
 import { findShortestPathBFS, parseNodeKey } from '../game/engine';
-import { DAILY_CHALLENGE, PUZZLE_LEVELS } from '../game/levels';
+import { getDailyBonusLevel, PUZZLE_LEVELS } from '../game/levels';
 import { LevelProgress, PageRoute } from '../game/types';
 
 export function LandingPage({
   onNavigate,
+  onStartPlaying,
   onPlayLevel,
+  onPlayDaily,
   progress,
   unlockedNumbers,
+  introOpen = false,
 }: {
   onNavigate: (route: PageRoute) => void;
+  onStartPlaying: () => void;
   onPlayLevel: (levelId: string) => void;
+  onPlayDaily: () => void;
   progress: Record<string, LevelProgress>;
   unlockedNumbers: number[];
+  introOpen?: boolean;
 }) {
+  const dailyLevel = useMemo(() => getDailyBonusLevel(unlockedNumbers), [unlockedNumbers]);
   const previewLevel = PUZZLE_LEVELS[0];
   const previewPath = useMemo(() => findShortestPathBFS(previewLevel) ?? [], [previewLevel]);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const previewInView = useInViewport(previewRef);
   const [traceStep, setTraceStep] = useState(1);
+  const [hoveredFeaturedId, setHoveredFeaturedId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!previewInView) return;
     const id = window.setInterval(() => {
+      if (document.hidden) return;
       setTraceStep((s) => (s >= previewPath.length ? 1 : s + 1));
     }, 780);
     return () => window.clearInterval(id);
-  }, [previewPath.length]);
+  }, [previewPath.length, previewInView]);
 
   const featuredLevels = [PUZZLE_LEVELS[0], PUZZLE_LEVELS[3], PUZZLE_LEVELS[6]];
 
@@ -58,6 +78,7 @@ export function LandingPage({
           <SafeImage
             src={ASSETS.heroGlassLight}
             alt=""
+            priority
             className="w-full h-full object-cover object-right opacity-85 dark:hidden"
           />
           <SafeImage
@@ -71,23 +92,32 @@ export function LandingPage({
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-            {/* Hero Copy */}
-            <div className="lg:col-span-6 space-y-6 animate-rr-fade-up">
-              <p className="text-sm font-semibold text-[#1769FF] dark:text-[#398BFF]">
-                Animal Family Rescue Puzzles · {PUZZLE_LEVELS.length} Biomes
-              </p>
-              <h1 className="text-[clamp(2.5rem,4.6vw,4.1rem)] font-extrabold tracking-tight leading-[1.06] text-[#102447] dark:text-[#F5F7FF] text-balance">
-                Draw the Path. Save the Journey. Reunite the Family.
-              </h1>
-              <p className="text-base sm:text-lg text-[#637795] dark:text-[#A6B1C8] max-w-lg leading-relaxed">
-                Press and draw continuous lines across {PUZZLE_LEVELS.length} enchanting animal rescue adventures — guide every parent around forest, ocean, sky, and glacier obstacles to reach their baby.
-              </p>
+            {/* Hero Copy (no wrapper fade so buttons are immediately visible and clickable) */}
+            <div className="lg:col-span-6 space-y-6">
+              <HeroEyebrowReveal
+                introOpen={introOpen}
+                text={`Animal Family Rescue Puzzles · ${PUZZLE_LEVELS.length} Biomes`}
+                className="text-sm font-semibold text-[#1769FF] dark:text-[#398BFF]"
+              />
+              <HeroHeadlineReveal
+                introOpen={introOpen}
+                className="text-[clamp(2.5rem,4.6vw,4.1rem)] font-extrabold tracking-tight leading-[1.06] text-[#102447] dark:text-[#F5F7FF] text-balance"
+              />
+              <HeroDescriptionReveal
+                introOpen={introOpen}
+                lines={[
+                  `Press and draw continuous lines across ${PUZZLE_LEVELS.length} enchanting animal`,
+                  'rescue adventures — guide every parent around forest, ocean, sky,',
+                  'and glacier obstacles to reach their baby.',
+                ]}
+                className="text-base sm:text-lg text-[#637795] dark:text-[#A6B1C8] max-w-lg leading-relaxed"
+              />
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <GlassButton
                   dataStart
-                  onClick={() => onPlayLevel('lvl-1')}
-                  className="px-7 py-3.5 text-sm"
+                  onClick={onStartPlaying}
+                  className="px-6 py-3.5 text-sm"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>Start Playing</span>
@@ -95,7 +125,7 @@ export function LandingPage({
                 <GlassButton
                   variant="glass"
                   onClick={() => onNavigate('levels')}
-                  className="px-7 py-3.5 text-sm"
+                  className="px-6 py-3.5 text-sm"
                 >
                   <span>Explore Levels</span>
                   <ArrowRight className="w-4 h-4" />
@@ -106,7 +136,7 @@ export function LandingPage({
               <div className="pt-4 grid grid-cols-3 gap-3 max-w-md">
                 {[
                   { value: String(PUZZLE_LEVELS.length), label: 'Rescue levels' },
-                  { value: '4', label: 'Difficulty tiers' },
+                  { value: '5', label: 'Difficulty tiers' },
                   { value: 'BFS', label: 'Smart route engine' },
                 ].map((stat, idx) => (
                   <div
@@ -124,7 +154,7 @@ export function LandingPage({
             </div>
 
             {/* Large Floating Glass Maze Preview + Floating Glass Stat Badges */}
-            <div className="lg:col-span-6 relative flex flex-col gap-2.5 max-w-[470px] w-full mx-auto lg:ml-auto lg:mr-0">
+            <div ref={previewRef} className="lg:col-span-6 relative flex flex-col gap-2.5 max-w-[470px] w-full mx-auto lg:ml-auto lg:mr-0 animate-rr-fade-up">
               {/* Floating secondary stat card top-left (unobstructed above card) */}
               <div className="hidden sm:flex self-start z-20 rr-glass-panel rounded-2xl px-4 py-2 items-center gap-3 animate-rr-float-delayed">
                 <span className="w-8 h-8 rounded-xl bg-[#20C997]/15 text-[#118A67] dark:text-[#20C997] flex items-center justify-center shrink-0">
@@ -373,7 +403,7 @@ export function LandingPage({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onPlayLevel('lvl-1')}
+                    onClick={onStartPlaying}
                     className="text-xs font-bold text-[#1769FF] dark:text-[#398BFF] hover:underline cursor-pointer"
                   >
                     Play Now →
@@ -400,71 +430,97 @@ export function LandingPage({
 
       {/* FEATURED CHALLENGES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-xs font-semibold text-[#1769FF] dark:text-[#398BFF] mb-1.5">
               Featured Challenges
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#102447] dark:text-[#F5F7FF]">
-              Progressive glass grids from clean corridors to sealed vaults
-            </h2>
+            <ScrollWordHeading
+              text="Progressive glass grids from clean corridors to sealed vaults"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#102447] dark:text-[#F5F7FF]"
+            />
           </div>
           <button
             type="button"
             onClick={() => onNavigate('levels')}
-            className="text-sm font-semibold text-[#1769FF] dark:text-[#398BFF] hover:underline inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="rr-btn-interactive rounded-xl px-2 py-1 text-sm font-semibold text-[#1769FF] dark:text-[#398BFF] hover:underline inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             View All {PUZZLE_LEVELS.length} Levels
             <ArrowRight className="w-4 h-4" />
           </button>
-        </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {featuredLevels.map((lvl) => {
+          {featuredLevels.map((lvl, idx) => {
             const prog = progress[lvl.id];
             const unlocked = unlockedNumbers.includes(lvl.number);
             const img = lvl.artwork === 'advanced' ? ASSETS.levelAdvanced : ASSETS.levelBeginner;
             const story = getAnimalStory(lvl);
+            const isHovered = hoveredFeaturedId === lvl.id;
             return (
-              <TiltCard
-                key={lvl.id}
-                onClick={() => (unlocked ? onPlayLevel(lvl.id) : onNavigate('levels'))}
-                ariaLabel={`Open level ${lvl.number}: ${story.introTitle}`}
-                className="group rr-glass-card rounded-3xl overflow-hidden cursor-pointer flex flex-col hover:border-[#1769FF]/45 hover:shadow-[0_24px_48px_-18px_rgba(23,105,255,0.24)]"
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#DCEBFF] dark:bg-[#080D1B]">
-                  <SafeImage
-                    src={img}
-                    alt={`${story.introTitle} biome illustration`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    fallbackLabel={story.introTitle}
-                  />
-                  <div className="absolute bottom-3 left-3 flex items-center -space-x-2 rounded-2xl bg-white/85 dark:bg-[#080D1B]/80 backdrop-blur-md px-2.5 py-1.5 shadow-sm border border-white/80 dark:border-white/10">
-                    <AnimalCharacter species={story.species} role="parent" size={34} />
-                    <AnimalCharacter species={story.species} role="baby" size={26} />
+              <ScrollReveal key={lvl.id} delay={idx * 0.06} className="flex">
+                <TiltCard
+                  onClick={unlocked ? () => onPlayLevel(lvl.id) : undefined}
+                  disabled={!unlocked}
+                  onHoverChange={(active) => setHoveredFeaturedId(active ? lvl.id : null)}
+                  ariaLabel={
+                    unlocked
+                      ? `Open level ${lvl.number}: ${story.introTitle}`
+                      : `Level ${lvl.number}: ${story.introTitle} — Complete Level ${lvl.number - 1} to unlock`
+                  }
+                  className={`group w-full rr-glass-card rounded-3xl overflow-hidden flex flex-col ${
+                    unlocked
+                      ? 'cursor-pointer hover:border-[#1769FF]/45 hover:shadow-[0_24px_48px_-18px_rgba(23,105,255,0.24)]'
+                      : 'opacity-85 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#DCEBFF] dark:bg-[#080D1B]">
+                    <SafeImage
+                      src={img}
+                      alt={`${story.introTitle} biome illustration`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      fallbackLabel={story.introTitle}
+                    />
+                    {!unlocked && (
+                      <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#102447]/80 text-white px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md">
+                        <Lock className="w-3 h-3" aria-hidden="true" />
+                        <span>Locked</span>
+                      </div>
+                    )}
+                    <div className="absolute bottom-3 left-3 flex items-center -space-x-2 rounded-2xl bg-white/85 dark:bg-[#080D1B]/80 backdrop-blur-md px-2.5 py-1.5 shadow-sm border border-white/80 dark:border-white/10">
+                      <AnimalCharacter species={story.species} role="parent" state={isHovered ? 'waving' : 'idle'} size={34} />
+                      <AnimalCharacter species={story.species} role="baby" state={isHovered ? 'hopping' : 'idle'} size={26} />
+                    </div>
                   </div>
-                </div>
-                <div className="p-6 flex-1 flex flex-col">
-                  <div className="flex items-center justify-between text-xs text-[#637795] dark:text-[#A6B1C8]">
-                    <span>Level {lvl.number} · {story.familyTitle}</span>
-                    <StarRating stars={prog?.stars ?? 0} size="xs" />
+                  <div className="p-6 flex-1 flex flex-col">
+                    <div className="flex items-center justify-between text-xs text-[#637795] dark:text-[#A6B1C8]">
+                      <span>Level {lvl.number} · {story.familyTitle}</span>
+                      <StarRating stars={prog?.stars ?? 0} size="xs" />
+                    </div>
+                    <h3 className="mt-2 text-lg font-bold text-[#102447] dark:text-[#F5F7FF]">
+                      {story.introTitle}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-[#637795] dark:text-[#A6B1C8] flex-1 leading-relaxed">
+                      {story.storyText}
+                    </p>
+                    <div className="mt-4 pt-3 border-t border-[#1769FF]/10 dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs font-semibold">
+                      <span className="font-mono tabular-nums text-[#637795] dark:text-[#A6B1C8]">
+                        {lvl.rows}×{lvl.cols} · Par {lvl.parMoves}
+                      </span>
+                      {unlocked ? (
+                        <span className="text-[#1769FF] dark:text-[#398BFF]">
+                          {prog?.completed ? 'Replay →' : 'Play →'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[#637795] dark:text-[#A6B1C8]">
+                          <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>Complete Level {lvl.number - 1} to unlock</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <h3 className="mt-2 text-lg font-bold text-[#102447] dark:text-[#F5F7FF]">
-                    {story.introTitle}
-                  </h3>
-                  <p className="mt-1.5 text-sm text-[#637795] dark:text-[#A6B1C8] flex-1 leading-relaxed">
-                    {story.storyText}
-                  </p>
-                  <div className="mt-4 pt-3 border-t border-[#1769FF]/10 dark:border-white/[0.08] flex items-center justify-between text-xs font-semibold">
-                    <span className="font-mono tabular-nums text-[#637795] dark:text-[#A6B1C8]">
-                      {lvl.rows}×{lvl.cols} · Par {lvl.parMoves}
-                    </span>
-                    <span className="text-[#1769FF] dark:text-[#398BFF]">
-                      {unlocked ? (prog?.completed ? 'Replay →' : 'Play →') : 'Locked · View →'}
-                    </span>
-                  </div>
-                </div>
-              </TiltCard>
+                </TiltCard>
+              </ScrollReveal>
             );
           })}
         </div>
@@ -472,14 +528,15 @@ export function LandingPage({
 
       {/* HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="rr-glass-panel rounded-[32px] p-8 sm:p-12">
+        <ScrollReveal className="rr-glass-panel rounded-[32px] p-8 sm:p-12">
           <div className="max-w-2xl mb-10">
             <p className="text-xs font-semibold text-[#1769FF] dark:text-[#398BFF] mb-1.5">
               How It Works
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#102447] dark:text-[#F5F7FF]">
-              Three deliberate steps to every verified route
-            </h2>
+            <ScrollWordHeading
+              text="Three deliberate steps to every verified route"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#102447] dark:text-[#F5F7FF]"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -502,10 +559,10 @@ export function LandingPage({
                 desc: 'Run Check Path to verify every graph constraint. Match par moves without hints for 3 stars.',
                 icon: ShieldCheck,
               },
-            ].map((item) => {
+            ].map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div key={item.idx} className="space-y-3">
+                <ScrollReveal key={item.idx} delay={idx * 0.06} className="space-y-3">
                   <div className="inline-flex items-center gap-3">
                     <span className="w-11 h-11 rounded-2xl bg-[#1769FF]/12 border border-[#1769FF]/20 flex items-center justify-center text-[#1769FF] dark:text-[#398BFF]">
                       <Icon className="w-5 h-5" aria-hidden="true" />
@@ -514,11 +571,11 @@ export function LandingPage({
                   </div>
                   <h3 className="text-lg font-bold text-[#102447] dark:text-[#F5F7FF]">{item.title}</h3>
                   <p className="text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">{item.desc}</p>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* FEATURES + DAILY CHALLENGE */}
@@ -546,44 +603,53 @@ export function LandingPage({
                 title: 'Accessible by Design',
                 desc: 'Light and dark themes, high-contrast node outlines, non-color barrier icons, and reduced-motion support.',
               },
-            ].map((feat) => {
+            ].map((feat, idx) => {
               const Icon = feat.icon;
               return (
-                <TiltCard key={feat.title} className="rr-glass-card rounded-3xl p-6">
-                  <span className="w-10 h-10 rounded-xl bg-[#F0F7FF] dark:bg-[#1769FF]/15 border border-[#DCEBFF] dark:border-[#398BFF]/25 flex items-center justify-center text-[#1769FF] dark:text-[#398BFF] mb-4">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="text-base font-bold text-[#102447] dark:text-[#F5F7FF]">{feat.title}</h3>
-                  <p className="mt-1.5 text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">{feat.desc}</p>
-                </TiltCard>
+                <ScrollReveal key={feat.title} delay={idx * 0.05} className="flex">
+                  <TiltCard className="w-full rr-glass-card rounded-3xl p-6">
+                    <span className="w-10 h-10 rounded-xl bg-[#F0F7FF] dark:bg-[#1769FF]/15 border border-[#DCEBFF] dark:border-[#398BFF]/25 flex items-center justify-center text-[#1769FF] dark:text-[#398BFF] mb-4">
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-base font-bold text-[#102447] dark:text-[#F5F7FF]">{feat.title}</h3>
+                    <p className="mt-1.5 text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">{feat.desc}</p>
+                  </TiltCard>
+                </ScrollReveal>
               );
             })}
           </div>
 
-          <div className="lg:col-span-5 rounded-3xl bg-gradient-to-br from-[#1769FF] via-[#2777FF] to-[#398BFF] p-8 text-white shadow-[0_26px_60px_-20px_rgba(23,105,255,0.58)] border border-white/40 flex flex-col justify-between">
-            <div>
-              <p className="text-xs font-semibold text-[#DCEBFF]">Daily Challenge</p>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-bold">{DAILY_CHALLENGE.title}</h2>
-              <p className="mt-2 text-sm text-white/85 leading-relaxed">
-                {DAILY_CHALLENGE.description}
-              </p>
-              <div className="mt-5 flex items-center gap-3 text-xs font-mono tabular-nums text-white/90">
-                <span>{DAILY_CHALLENGE.rows}×{DAILY_CHALLENGE.cols} Grid</span>
-                <span>·</span>
-                <span>Par {DAILY_CHALLENGE.parMoves}</span>
-                <span>·</span>
-                <span>{DAILY_CHALLENGE.basePoints} pts</span>
+          <ScrollReveal delay={0.1} className="lg:col-span-5 flex">
+            <div className="w-full rounded-3xl bg-gradient-to-br from-[#1769FF] via-[#2777FF] to-[#398BFF] p-8 text-white shadow-[0_26px_60px_-20px_rgba(23,105,255,0.58)] border border-white/40 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-semibold text-[#DCEBFF]">Daily Bonus · Level {dailyLevel.number}</p>
+                <ScrollWordHeading
+                  text={getAnimalStory(dailyLevel).introTitle}
+                  className="mt-2 text-2xl sm:text-3xl font-bold"
+                />
+                <p className="mt-2 text-sm text-white/85 leading-relaxed">
+                  Daily Bonus picks only from your unlocked levels. Play today&apos;s featured rescue to keep your streak going.
+                </p>
+                <div className="mt-5 flex items-center gap-3 text-xs font-mono tabular-nums text-white/90">
+                  <span>{dailyLevel.rows}×{dailyLevel.cols} Grid</span>
+                  <span>·</span>
+                  <span>Par {dailyLevel.parMoves}</span>
+                  <span>·</span>
+                  <span>{dailyLevel.basePoints} pts</span>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={onPlayDaily}
+                className="rr-btn-interactive mt-8 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-bold text-[#1769FF] bg-white hover:bg-[#F0F7FF] shadow-[0_12px_28px_-10px_rgba(16,36,71,0.28)] cursor-pointer"
+              >
+                <span className="relative z-10 inline-flex items-center gap-2">
+                  <span>Launch Daily Bonus</span>
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onPlayLevel(DAILY_CHALLENGE.id)}
-              className="mt-8 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-bold text-[#1769FF] bg-white hover:bg-[#F0F7FF] shadow-[0_12px_28px_-10px_rgba(16,36,71,0.28)] transition-all cursor-pointer"
-            >
-              <span>Launch Daily Challenge</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     </main>

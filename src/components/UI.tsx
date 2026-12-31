@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   Award,
@@ -9,6 +10,7 @@ import {
   Flame,
   Info,
   Layers,
+  Loader2,
   Menu,
   Shield,
   Star,
@@ -26,37 +28,51 @@ import {
   ToastMessage,
   UserProfile,
 } from '../game/types';
+import { ActionButtonState, PawPrintTrail } from './Motion';
 
 /** Slowly floating blue orbs, translucent bubbles, and geometric rings behind glass surfaces */
 export function AmbientGlassBackground() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none"
+      style={{ contain: 'strict', transform: 'translateZ(0)' }}
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none will-change-transform"
     >
       {/* Base atmospheric gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-[#F5F9FF] via-[#EDF5FF] to-[#F8FBFF] dark:from-[#080D1B] dark:via-[#0B1428] dark:to-[#080D1B]" />
 
-      {/* Large floating soft blue orbs */}
-      <div className="absolute -top-32 -left-24 w-[480px] h-[480px] rounded-full bg-[#398BFF]/22 dark:bg-[#1769FF]/18 blur-[95px] animate-rr-orb-a" />
-      <div className="absolute top-[22%] -right-32 w-[520px] h-[520px] rounded-full bg-[#1769FF]/16 dark:bg-[#398BFF]/14 blur-[110px] animate-rr-orb-b" />
-      <div className="absolute -bottom-32 left-[28%] w-[460px] h-[460px] rounded-full bg-[#DCEBFF]/85 dark:bg-[#1769FF]/12 blur-[90px] animate-rr-orb-a" />
-      <div className="absolute top-[60%] -left-20 w-[280px] h-[280px] rounded-full bg-[#20C997]/14 dark:bg-[#20C997]/10 blur-[80px] animate-rr-orb-b" />
+      {/* Large floating soft blue orbs (smooth radial gradients — zero blur pass overhead) */}
+      <div
+        className="absolute -top-36 -left-28 w-[620px] h-[620px] rounded-full animate-rr-orb-a will-change-transform"
+        style={{ background: 'radial-gradient(circle, rgba(57,139,255,0.22) 0%, rgba(57,139,255,0.08) 42%, transparent 72%)' }}
+      />
+      <div
+        className="absolute top-[18%] -right-36 w-[660px] h-[660px] rounded-full animate-rr-orb-b will-change-transform"
+        style={{ background: 'radial-gradient(circle, rgba(23,105,255,0.16) 0%, rgba(23,105,255,0.06) 44%, transparent 72%)' }}
+      />
+      <div
+        className="absolute -bottom-36 left-[24%] w-[600px] h-[600px] rounded-full animate-rr-orb-a will-change-transform dark:opacity-25"
+        style={{ background: 'radial-gradient(circle, rgba(220,235,255,0.75) 0%, rgba(57,139,255,0.08) 45%, transparent 72%)' }}
+      />
+      <div
+        className="absolute top-[58%] -left-24 w-[420px] h-[420px] rounded-full animate-rr-orb-b will-change-transform"
+        style={{ background: 'radial-gradient(circle, rgba(32,201,151,0.15) 0%, rgba(32,201,151,0.04) 45%, transparent 72%)' }}
+      />
 
       {/* Delicate floating translucent glass bubbles & rings */}
-      <div className="absolute top-[16%] left-[10%] w-24 h-24 rounded-full border border-white/80 dark:border-[#398BFF]/20 bg-white/30 dark:bg-[#398BFF]/5 backdrop-blur-sm animate-rr-bubble" />
+      <div className="absolute top-[16%] left-[10%] w-24 h-24 rounded-full border border-white/80 dark:border-[#398BFF]/20 bg-white/30 dark:bg-[#398BFF]/5 animate-rr-bubble will-change-transform" />
       <div
-        className="absolute top-[42%] right-[8%] w-32 h-32 rounded-full border border-white/85 dark:border-[#398BFF]/18 bg-white/25 dark:bg-[#1769FF]/6 backdrop-blur-sm animate-rr-float-delayed"
+        className="absolute top-[42%] right-[8%] w-32 h-32 rounded-full border border-white/85 dark:border-[#398BFF]/18 bg-white/25 dark:bg-[#1769FF]/6 animate-rr-float-delayed will-change-transform"
       />
       <div
-        className="absolute bottom-[18%] left-[16%] w-14 h-14 rounded-full border border-[#398BFF]/25 bg-white/45 dark:bg-[#398BFF]/10 animate-rr-float"
+        className="absolute bottom-[18%] left-[16%] w-14 h-14 rounded-full border border-[#398BFF]/25 bg-white/45 dark:bg-[#398BFF]/10 animate-rr-float will-change-transform"
       />
       <div
-        className="absolute top-[28%] left-[52%] w-10 h-10 rounded-full border border-white/90 dark:border-white/10 bg-[#DCEBFF]/50 dark:bg-[#398BFF]/10 animate-rr-bubble"
+        className="absolute top-[28%] left-[52%] w-10 h-10 rounded-full border border-white/90 dark:border-white/10 bg-[#DCEBFF]/50 dark:bg-[#398BFF]/10 animate-rr-bubble will-change-transform"
         style={{ animationDelay: '2.4s' }}
       />
       <div
-        className="absolute bottom-[28%] right-[24%] w-20 h-20 rounded-2xl rotate-12 border border-white/75 dark:border-white/10 bg-white/22 dark:bg-[#1769FF]/6 backdrop-blur-sm animate-rr-float"
+        className="absolute bottom-[28%] right-[24%] w-20 h-20 rounded-2xl rotate-12 border border-white/75 dark:border-white/10 bg-white/22 dark:bg-[#1769FF]/6 animate-rr-float will-change-transform"
       />
     </div>
   );
@@ -83,8 +99,11 @@ export function RouteRiddleLogo({
   return (
     <span className="inline-flex items-center gap-2.5 select-none whitespace-nowrap shrink-0">
       <img
-        src="/assets/aistudio/image_a6340be7.png"
+        src="/assets/opt/logo-256.webp"
         alt="RouteRiddle logo"
+        width={size === 'sm' ? 32 : size === 'lg' ? 80 : 40}
+        height={size === 'sm' ? 32 : size === 'lg' ? 80 : 40}
+        decoding="async"
         className={`${imgDim} rounded-full object-cover shrink-0 shadow-[0_4px_14px_rgba(23,105,255,0.28)] ring-1 ring-white/80 dark:ring-white/15 ${
           animated ? 'transition-transform duration-300 hover:scale-105' : ''
         }`}
@@ -98,7 +117,7 @@ export function RouteRiddleLogo({
   );
 }
 
-/** Interactive button with subtle magnetic cursor follow and click ripple feedback */
+/** Interactive button with fast (<300ms) lift, blue glow, light sweep, press squish, and real action states */
 export function GlassButton({
   children,
   onClick,
@@ -109,6 +128,7 @@ export function GlassButton({
   className = '',
   dataStart,
   ariaLabel,
+  actionState = 'idle',
 }: {
   children: React.ReactNode;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -119,38 +139,20 @@ export function GlassButton({
   className?: string;
   dataStart?: boolean;
   ariaLabel?: string;
+  actionState?: ActionButtonState;
 }) {
-  const [mag, setMag] = useState({ x: 0, y: 0 });
-  const [ripples, setRipples] = useState<Array<{ id: number; x: number; y: number }>>([]);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.08;
-    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.1;
-    setMag({ x: Math.max(-5, Math.min(5, dx)), y: Math.max(-4, Math.min(4, dy)) });
-  };
-
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const id = Date.now() + Math.random();
-    setRipples((prev) => [...prev, { id, x: e.clientX - rect.left, y: e.clientY - rect.top }]);
-    window.setTimeout(() => {
-      setRipples((prev) => prev.filter((r) => r.id !== id));
-    }, 600);
-    onClick?.(e);
-  };
-
   const variantCls =
-    variant === 'primary'
-      ? 'rr-btn-primary'
-      : variant === 'success'
-        ? 'rr-btn-success'
-        : variant === 'danger'
-          ? 'bg-[#F05265] hover:bg-[#DC3D51] text-white border border-white/40 shadow-[0_10px_24px_-10px_rgba(240,82,101,0.5)]'
-          : 'rr-glass-control text-[#102447] dark:text-[#F5F7FF] hover:border-[#1769FF]/45 hover:bg-white/95 dark:hover:bg-[#182644] hover:shadow-[0_10px_26px_-10px_rgba(23,105,255,0.22)]';
+    actionState === 'error'
+      ? 'rr-btn-danger animate-rr-shake'
+      : actionState === 'success'
+        ? 'rr-btn-success animate-rr-btn-pop'
+        : variant === 'primary'
+          ? 'rr-btn-primary'
+          : variant === 'success'
+            ? 'rr-btn-success'
+            : variant === 'danger'
+              ? 'rr-btn-danger'
+              : 'rr-glass-control text-[#102447] dark:text-[#F5F7FF] hover:border-[#1769FF]/45 hover:bg-white/95 dark:hover:bg-[#182644] hover:shadow-[0_10px_26px_-10px_rgba(23,105,255,0.22)]';
 
   const sizeCls =
     size === 'sm'
@@ -164,26 +166,19 @@ export function GlassButton({
   return (
     <button
       type={type}
-      disabled={disabled}
+      disabled={disabled || actionState === 'loading'}
+      aria-busy={actionState === 'loading' || undefined}
       data-start={dataStart ? 'true' : undefined}
+      data-action-state={actionState !== 'idle' ? actionState : undefined}
       aria-label={ariaLabel}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => setMag({ x: 0, y: 0 })}
-      onClick={handleClick}
-      style={{
-        transform: `translate3d(${mag.x.toFixed(2)}px, ${mag.y.toFixed(2)}px, 0)`,
-      }}
-      className={`relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[transform,box-shadow,background-color,border-color] duration-200 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
+      onClick={onClick}
+      className={`rr-btn-interactive inline-flex items-center justify-center gap-2 rounded-xl font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed will-change-transform ${sizeCls} ${variantCls} ${className}`}
     >
-      {ripples.map((r) => (
-        <span
-          key={r.id}
-          aria-hidden="true"
-          style={{ left: r.x - 16, top: r.y - 16 }}
-          className="absolute w-8 h-8 rounded-full bg-white/45 pointer-events-none animate-rr-ripple"
-        />
-      ))}
-      <span className="relative z-10 inline-flex items-center justify-center gap-2">{children}</span>
+      {dataStart && <PawPrintTrail />}
+      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+        {actionState === 'loading' && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
+        {children}
+      </span>
     </button>
   );
 }
@@ -193,11 +188,13 @@ export function SafeImage({
   alt,
   className = '',
   fallbackLabel,
+  priority = false,
 }: {
   src: string;
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -222,6 +219,8 @@ export function SafeImage({
     <img
       src={src}
       alt={alt}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
@@ -276,7 +275,7 @@ export function PlayerAvatar({
   );
 }
 
-/** 3D Perspective Tilt Card with cursor-following specular light reflection */
+/** 3D Perspective Tilt Card with ref-driven zero-rerender specular highlight and touch feedback */
 export function TiltCard({
   children,
   className = '',
@@ -284,6 +283,7 @@ export function TiltCard({
   asButton = false,
   ariaLabel,
   disabled = false,
+  onHoverChange,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -291,34 +291,64 @@ export function TiltCard({
   asButton?: boolean;
   ariaLabel?: string;
   disabled?: boolean;
+  onHoverChange?: (hovered: boolean) => void;
 }) {
-  const [transform, setTransform] = useState('perspective(950px) rotateX(0deg) rotateY(0deg) translateY(0px)');
-  const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const divRef = useRef<HTMLDivElement | null>(null);
+  const glareRef = useRef<HTMLSpanElement | null>(null);
+
+  const canTilt = () => {
+    if (disabled || typeof window === 'undefined') return false;
+    if (document.documentElement.classList.contains('reduce-motion')) return false;
+    if (
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+      !document.documentElement.classList.contains('force-motion')
+    ) {
+      return false;
+    }
+    if (window.matchMedia?.('(hover: none)').matches) return false;
+    return true;
+  };
+
+  const applyTransform = (value: string) => {
+    const el = buttonRef.current ?? divRef.current;
+    if (el) el.style.transform = value;
+  };
+
+  const handleEnter = () => {
+    if (!disabled) onHoverChange?.(true);
+  };
 
   const handleMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (disabled) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!canTilt()) return;
     const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
-    const rx = (0.5 - py) * 5;
-    const ry = (px - 0.5) * 5;
-    setTransform(`perspective(950px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`);
-    setGlare({ x: px * 100, y: py * 100, opacity: 1 });
+    const rx = (0.5 - py) * 5.5;
+    const ry = (px - 0.5) * 5.5;
+    applyTransform(
+      `perspective(950px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -3px, 0)`
+    );
+    if (glareRef.current) {
+      glareRef.current.style.opacity = '1';
+      glareRef.current.style.background = `radial-gradient(280px circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(57, 139, 255, 0.16), transparent 65%)`;
+    }
   };
 
   const handleLeave = () => {
-    setTransform('perspective(950px) rotateX(0deg) rotateY(0deg) translateY(0px)');
-    setGlare((g) => ({ ...g, opacity: 0 }));
+    applyTransform('perspective(950px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)');
+    if (glareRef.current) {
+      glareRef.current.style.opacity = '0';
+    }
+    onHoverChange?.(false);
   };
 
   const glareLayer = (
     <span
+      ref={glareRef}
       aria-hidden="true"
-      style={{
-        opacity: glare.opacity,
-        background: `radial-gradient(280px circle at ${glare.x}% ${glare.y}%, rgba(57, 139, 255, 0.16), transparent 65%)`,
-      }}
+      style={{ opacity: 0 }}
       className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200"
     />
   );
@@ -326,14 +356,18 @@ export function TiltCard({
   if (asButton || onClick) {
     return (
       <button
+        ref={buttonRef}
         type="button"
         onClick={onClick}
         disabled={disabled}
         aria-label={ariaLabel}
+        data-no-fx="true"
+        onMouseEnter={handleEnter}
         onMouseMove={handleMove}
         onMouseLeave={handleLeave}
-        style={{ transform }}
-        className={`relative overflow-hidden text-left transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform ${className}`}
+        onFocus={handleEnter}
+        onBlur={handleLeave}
+        className={`relative overflow-hidden text-left transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform active:scale-[0.985] ${className}`}
       >
         {glareLayer}
         <span className="relative z-10 flex flex-col w-full h-full">{children}</span>
@@ -343,9 +377,10 @@ export function TiltCard({
 
   return (
     <div
+      ref={divRef}
+      onMouseEnter={handleEnter}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{ transform }}
       className={`relative overflow-hidden transition-[transform,border-color,box-shadow] duration-200 ease-out will-change-transform ${className}`}
     >
       {glareLayer}
@@ -472,11 +507,15 @@ export function Navbar({
   currentRoute,
   onNavigate,
   profile,
+  guestActive = false,
+  onLogOut,
   language,
 }: {
   currentRoute: PageRoute;
   onNavigate: (route: PageRoute, opts?: { authMode?: 'login' | 'signup' }) => void;
   profile: UserProfile;
+  guestActive?: boolean;
+  onLogOut?: () => void;
   language: LanguageCode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -508,7 +547,7 @@ export function Navbar({
           <RouteRiddleLogo size="md" />
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
+        {/* Zone 2: 5 concise single-line nav links with sliding active highlight & underline */}
         <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
           {links.map((item) => {
             const active =
@@ -519,29 +558,84 @@ export function Navbar({
                 key={item.route}
                 type="button"
                 onClick={() => go(item.route)}
-                className={`relative px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`relative px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'text-[#1769FF] dark:text-[#398BFF] bg-white/90 dark:bg-[#1769FF]/18 shadow-[0_4px_14px_-6px_rgba(23,105,255,0.28)]'
-                    : 'text-[#637795] dark:text-[#A6B1C8] hover:text-[#102447] dark:hover:text-[#F5F7FF] hover:bg-white/55 dark:hover:bg-white/5'
+                    ? 'text-[#1769FF] dark:text-[#398BFF]'
+                    : 'text-[#637795] dark:text-[#A6B1C8] hover:text-[#102447] dark:hover:text-[#F5F7FF]'
                 }`}
               >
-                {item.label}
+                {active && (
+                  <>
+                    <motion.span
+                      layoutId="rr-nav-active-pill"
+                      aria-hidden="true"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute inset-0 rounded-xl bg-white/90 dark:bg-[#1769FF]/18 shadow-[0_4px_14px_-6px_rgba(23,105,255,0.28)] -z-10"
+                    />
+                    <motion.span
+                      layoutId="rr-nav-active-underline"
+                      aria-hidden="true"
+                      transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+                      className="absolute left-3 right-3 bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-[#1769FF] to-[#398BFF]"
+                    />
+                  </>
+                )}
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: Auth / Dashboard actions */}
-        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Auth / Dashboard / Log Out actions */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           {profile.isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => go('dashboard')}
-              className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-sm font-semibold text-[#102447] dark:text-[#F5F7FF] rr-glass-control hover:border-[#1769FF]/45 transition-all whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <PlayerAvatar avatarId={profile.avatarId} name={profile.username} size="xs" />
-              <span>{t.dashboard}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => go('dashboard')}
+                className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-sm font-semibold text-[#102447] dark:text-[#F5F7FF] rr-glass-control hover:border-[#1769FF]/45 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <PlayerAvatar avatarId={profile.avatarId} name={profile.username} size="xs" />
+                <span>{t.dashboard}</span>
+              </button>
+              {onLogOut && (
+                <button
+                  type="button"
+                  onClick={onLogOut}
+                  data-testid="nav-logout-btn"
+                  className="px-3.5 py-2 rounded-xl text-sm font-medium text-[#637795] dark:text-[#A6B1C8] hover:text-[#102447] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Log Out
+                </button>
+              )}
+            </>
+          ) : guestActive ? (
+            <>
+              <button
+                type="button"
+                onClick={() => go('dashboard')}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#139E74] dark:text-[#20C997] rr-glass-control whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Guest Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => go('auth', { authMode: 'signup' })}
+                className="px-3.5 py-2 rounded-xl text-sm font-semibold text-[#1769FF] dark:text-[#398BFF] hover:bg-white/60 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {t.signUp}
+              </button>
+              {onLogOut && (
+                <button
+                  type="button"
+                  onClick={onLogOut}
+                  data-testid="nav-logout-btn"
+                  className="px-3 py-2 rounded-xl text-sm font-medium text-[#637795] dark:text-[#A6B1C8] hover:text-[#102447] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Log Out
+                </button>
+              )}
+            </>
           ) : (
             <>
               <button
@@ -574,8 +668,16 @@ export function Navbar({
       </header>
 
       {/* Mobile glass drawer */}
+      <AnimatePresence>
       {mobileOpen && (
-        <div className="pointer-events-auto md:hidden mt-2 max-w-7xl mx-auto rr-glass-modal rounded-2xl px-4 py-4 space-y-2 animate-rr-fade-up">
+        <motion.div
+          key="mobile-nav-drawer"
+          initial={{ opacity: 0, y: -8, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.98 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto md:hidden mt-2 max-w-7xl mx-auto rr-glass-modal rounded-2xl px-4 py-4 space-y-2"
+        >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {links.map((item) => {
               const active = currentRoute === item.route;
@@ -618,9 +720,44 @@ export function Navbar({
           </nav>
           <div className="pt-3 border-t border-[#1769FF]/12 dark:border-white/10 flex gap-2">
             {profile.isAuthenticated ? (
-              <GlassButton onClick={() => go('profile')} className="flex-1 py-2.5 text-sm">
-                {profile.username}
-              </GlassButton>
+              <>
+                <GlassButton onClick={() => go('profile')} className="flex-1 py-2.5 text-sm">
+                  {profile.username}
+                </GlassButton>
+                {onLogOut && (
+                  <GlassButton
+                    variant="glass"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onLogOut();
+                    }}
+                    className="py-2.5 px-4 text-sm"
+                  >
+                    Log Out
+                  </GlassButton>
+                )}
+              </>
+            ) : guestActive ? (
+              <>
+                <GlassButton
+                  onClick={() => go('auth', { authMode: 'signup' })}
+                  className="flex-1 py-2.5 text-sm"
+                >
+                  {t.signUp}
+                </GlassButton>
+                {onLogOut && (
+                  <GlassButton
+                    variant="glass"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onLogOut();
+                    }}
+                    className="py-2.5 px-4 text-sm"
+                  >
+                    Log Out
+                  </GlassButton>
+                )}
+              </>
             ) : (
               <>
                 <GlassButton
@@ -639,8 +776,9 @@ export function Navbar({
               </>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -691,42 +829,47 @@ export function ToastStack({
   toasts: ToastMessage[];
   onDismiss: (id: string) => void;
 }) {
-  if (toasts.length === 0) return null;
   return (
     <div
       aria-live="polite"
       className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"
     >
-      {toasts.map((toast) => {
-        const icon =
-          toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#20C997] shrink-0" />
-          ) : toast.type === 'error' ? (
-            <XCircle className="w-4 h-4 text-[#F05265] shrink-0" />
-          ) : toast.type === 'warning' ? (
-            <AlertTriangle className="w-4 h-4 text-[#1769FF] shrink-0" />
-          ) : (
-            <Info className="w-4 h-4 text-[#398BFF] shrink-0" />
-          );
+      <AnimatePresence initial={false}>
+        {toasts.map((toast) => {
+          const icon =
+            toast.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-[#20C997] shrink-0" />
+            ) : toast.type === 'error' ? (
+              <XCircle className="w-4 h-4 text-[#F05265] shrink-0" />
+            ) : toast.type === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 text-[#1769FF] shrink-0" />
+            ) : (
+              <Info className="w-4 h-4 text-[#398BFF] shrink-0" />
+            );
 
-        return (
-          <div
-            key={toast.id}
-            className="pointer-events-auto rr-glass-modal flex items-start gap-2.5 px-4 py-3 rounded-2xl text-[#102447] dark:text-[#F5F7FF] animate-rr-fade-up"
-          >
-            <div className="mt-0.5">{icon}</div>
-            <p className="text-sm leading-snug flex-1">{toast.text}</p>
-            <button
-              type="button"
-              onClick={() => onDismiss(toast.id)}
-              aria-label="Dismiss notification"
-              className="text-[#637795] hover:text-[#102447] dark:hover:text-white p-0.5 shrink-0 cursor-pointer"
+          return (
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-auto rr-glass-modal flex items-start gap-2.5 px-4 py-3 rounded-2xl text-[#102447] dark:text-[#F5F7FF]"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        );
-      })}
+              <div className="mt-0.5">{icon}</div>
+              <p className="text-sm leading-snug flex-1">{toast.text}</p>
+              <button
+                type="button"
+                onClick={() => onDismiss(toast.id)}
+                aria-label="Dismiss notification"
+                className="text-[#637795] hover:text-[#102447] dark:hover:text-white p-0.5 shrink-0 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
     </div>
   );
 }
@@ -750,32 +893,45 @@ export function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  if (!open) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="rr-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102447]/35 dark:bg-[#080D1B]/72 backdrop-blur-md"
-    >
-      <div className="w-full max-w-md rr-glass-modal rounded-3xl p-6 sm:p-7 animate-rr-fade-up">
-        <h2 id="rr-modal-title" className="text-lg font-bold text-[#102447] dark:text-[#F5F7FF]">
-          {title}
-        </h2>
-        <p className="mt-2 text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">{message}</p>
-        <div className="mt-6 flex items-center justify-end gap-3">
-          <GlassButton variant="glass" onClick={onCancel} className="px-4 py-2 text-sm">
-            {cancelLabel}
-          </GlassButton>
-          <GlassButton
-            variant={destructive ? 'danger' : 'primary'}
-            onClick={onConfirm}
-            className="px-4 py-2 text-sm"
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rr-modal-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102447]/35 dark:bg-[#080D1B]/72 backdrop-blur-md"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-md rr-glass-modal rounded-3xl p-6 sm:p-7"
           >
-            {confirmLabel}
-          </GlassButton>
-        </div>
-      </div>
-    </div>
+            <h2 id="rr-modal-title" className="text-lg font-bold text-[#102447] dark:text-[#F5F7FF]">
+              {title}
+            </h2>
+            <p className="mt-2 text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">{message}</p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <GlassButton variant="glass" onClick={onCancel} className="px-4 py-2 text-sm">
+                {cancelLabel}
+              </GlassButton>
+              <GlassButton
+                variant={destructive ? 'danger' : 'primary'}
+                onClick={onConfirm}
+                className="px-4 py-2 text-sm"
+              >
+                {confirmLabel}
+              </GlassButton>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

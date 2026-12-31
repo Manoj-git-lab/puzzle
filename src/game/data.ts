@@ -1,12 +1,12 @@
 import { AchievementDef } from './types';
 
 export const ASSETS = {
-  logo: '/assets/aistudio/image_a6340be7.png',
-  heroMaze: '/src/assets/images/hero_maze_core_1798528106319.jpg',
-  heroGlassLight: '/src/assets/images/hero_glass_maze_light_1798529316488.jpg',
-  levelBeginner: '/src/assets/images/level_beginner_node_1798528107324.jpg',
-  levelAdvanced: '/src/assets/images/level_advanced_vault_1798528107150.jpg',
-  avatarHero: '/src/assets/images/player_avatar_hero_1798528108249.jpg',
+  logo: '/assets/opt/logo-256.webp',
+  heroMaze: '/assets/opt/hero-maze-core.webp',
+  heroGlassLight: '/assets/opt/hero-glass-light.webp',
+  levelBeginner: '/assets/opt/level-beginner.webp',
+  levelAdvanced: '/assets/opt/level-advanced.webp',
+  avatarHero: '/assets/opt/avatar-hero.webp',
 } as const;
 
 export const AVATAR_PRESETS = [

@@ -1,3 +1,4 @@
+import React from 'react';
 import { BiomeId } from '../game/animalStories';
 
 /** Static Tailwind v4 class strings so both light & dark biome gradients compile cleanly */
@@ -25,7 +26,7 @@ export const BIOME_FRAME_CLASSES: Record<BiomeId, string> = {
 };
 
 /** Ambient floating particles tailored to each animal level's environment */
-export function BiomeAmbientLayer({ biome }: { biome: BiomeId }) {
+export const BiomeAmbientLayer = React.memo(function BiomeAmbientLayer({ biome }: { biome: BiomeId }) {
   const dots = [
     { left: '8%', top: '12%', delay: '0s', dur: '4.2s', size: 8 },
     { left: '22%', top: '76%', delay: '0.7s', dur: '3.8s', size: 10 },
@@ -190,10 +191,10 @@ export function BiomeAmbientLayer({ biome }: { biome: BiomeId }) {
       ))}
     </div>
   );
-}
+});
 
 /** Biome-themed obstacle SVG rendered inside blocked maze tiles with a subtle blocked indicator */
-export function BiomeObstacle({ biome }: { biome: BiomeId }) {
+export const BiomeObstacle = React.memo(function BiomeObstacle({ biome }: { biome: BiomeId }) {
   switch (biome) {
     case 'forest':
     case 'night-forest':
@@ -305,4 +306,4 @@ export function BiomeObstacle({ biome }: { biome: BiomeId }) {
         </svg>
       );
   }
-}
+});

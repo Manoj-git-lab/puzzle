@@ -1,7 +1,19 @@
-import { AppSettings, PersistedState, UserProfile } from './types';
+import { computeContiguousUnlockedNumbers } from './levels';
+import { AppSettings, GameHistoryEntry, LevelProgress, PersistedState, UserProfile } from './types';
 
 const STORAGE_KEY = 'routeriddle_state_v1';
+const GUEST_ACTIVE_KEY = 'routeriddle_guest_active_v1';
+const GUEST_PROGRESS_KEY = 'routeriddle_guest_progress_v1';
+const ACCOUNT_CACHE_PREFIX = 'routeriddle_verified_acct_v1_';
 const THEME_MIGRATION_KEY = 'routeriddle_glass_light_v2';
+
+export interface GuestProgressSnapshot {
+  progress: Record<string, LevelProgress>;
+  unlockedLevelNumbers: number[];
+  history: GameHistoryEntry[];
+  hintsTotalUsed: number;
+  tutorialCompleted: boolean;
+}
 
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
@@ -14,7 +26,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export const DEFAULT_PROFILE: UserProfile = {
-  id: 'local-player',
+  id: 'visitor',
   username: 'Guest Pathfinder',
   email: '',
   avatarId: 'explorer',
@@ -30,23 +42,98 @@ export function createInitialState(): PersistedState {
   return {
     profile: { ...DEFAULT_PROFILE },
     progress: {},
-    unlockedLevelNumbers: [1, 2],
+    unlockedLevelNumbers: [1],
     history: [],
     settings: { ...DEFAULT_SETTINGS },
     visitedPages: ['landing'],
     hintsTotalUsed: 0,
     tutorialCompleted: false,
-    registeredAccounts: [],
   };
 }
 
-export function hashPassword(raw: string): string {
-  // Deterministic local hash for browser-stored account records
-  let h = 5381;
-  for (let i = 0; i < raw.length; i++) {
-    h = (h * 33) ^ raw.charCodeAt(i);
+export function loadGuestActive(): boolean {
+  try {
+    return window.localStorage.getItem(GUEST_ACTIVE_KEY) === '1';
+  } catch {
+    return false;
   }
-  return `rr_${(h >>> 0).toString(16)}`;
+}
+
+export function saveGuestActive(active: boolean): void {
+  try {
+    if (active) window.localStorage.setItem(GUEST_ACTIVE_KEY, '1');
+    else window.localStorage.removeItem(GUEST_ACTIVE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadGuestProgressSnapshot(): GuestProgressSnapshot | null {
+  try {
+    const raw = window.localStorage.getItem(GUEST_PROGRESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GuestProgressSnapshot>;
+    const progress = parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {};
+    return {
+      progress,
+      unlockedLevelNumbers: computeContiguousUnlockedNumbers(progress),
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
+      hintsTotalUsed: typeof parsed.hintsTotalUsed === 'number' ? parsed.hintsTotalUsed : 0,
+      tutorialCompleted: Boolean(parsed.tutorialCompleted),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveGuestProgressSnapshot(snapshot: GuestProgressSnapshot): void {
+  try {
+    window.localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function clearGuestProgressSnapshot(): void {
+  try {
+    window.localStorage.removeItem(GUEST_PROGRESS_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function saveVerifiedAccountSnapshot(uid: string, snapshot: GuestProgressSnapshot): void {
+  try {
+    window.localStorage.setItem(`${ACCOUNT_CACHE_PREFIX}${uid}`, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function loadVerifiedAccountSnapshot(uid: string): GuestProgressSnapshot | null {
+  try {
+    const raw = window.localStorage.getItem(`${ACCOUNT_CACHE_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GuestProgressSnapshot>;
+    const progress = parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {};
+    return {
+      progress,
+      unlockedLevelNumbers: computeContiguousUnlockedNumbers(progress),
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
+      hintsTotalUsed: typeof parsed.hintsTotalUsed === 'number' ? parsed.hintsTotalUsed : 0,
+      tutorialCompleted: Boolean(parsed.tutorialCompleted),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearVerifiedAccountSnapshot(uid: string): void {
+  try {
+    window.localStorage.removeItem(`${ACCOUNT_CACHE_PREFIX}${uid}`);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function loadPersistedState(): PersistedState {
@@ -68,17 +155,18 @@ export function loadPersistedState(): PersistedState {
       profile: {
         ...base.profile,
         ...(parsed.profile ?? {}),
+        // Never restore fake auth state from localStorage; Firebase Auth is the sole source of truth.
+        isAuthenticated: false,
       },
       progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
-      unlockedLevelNumbers: Array.isArray(parsed.unlockedLevelNumbers) && parsed.unlockedLevelNumbers.length > 0
-        ? Array.from(new Set([1, 2, ...parsed.unlockedLevelNumbers]))
-        : [1, 2],
+      unlockedLevelNumbers: computeContiguousUnlockedNumbers(
+        parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {}
+      ),
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
       settings: nextSettings,
       visitedPages: Array.isArray(parsed.visitedPages) ? parsed.visitedPages : ['landing'],
       hintsTotalUsed: typeof parsed.hintsTotalUsed === 'number' ? parsed.hintsTotalUsed : 0,
       tutorialCompleted: Boolean(parsed.tutorialCompleted),
-      registeredAccounts: Array.isArray(parsed.registeredAccounts) ? parsed.registeredAccounts : [],
     };
   } catch {
     return createInitialState();
@@ -96,6 +184,7 @@ export function savePersistedState(state: PersistedState): void {
 export function clearPersistedState(): PersistedState {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(GUEST_PROGRESS_KEY);
   } catch {
     // Ignore storage errors
   }

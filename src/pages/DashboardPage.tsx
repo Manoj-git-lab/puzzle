@@ -9,6 +9,7 @@ import {
   User,
   Zap,
 } from 'lucide-react';
+import { ScrollReveal } from '../components/Motion';
 import {
   AchievementIcon,
   GlassButton,
@@ -16,34 +17,36 @@ import {
   ProgressBar,
   TiltCard,
 } from '../components/UI';
+import { getAnimalStory } from '../game/animalStories';
 import { ACHIEVEMENTS } from '../game/data';
 import { computePlayerStats, evaluateAchievements } from '../game/engine';
-import { DAILY_CHALLENGE, PUZZLE_LEVELS } from '../game/levels';
+import { getDailyBonusLevel, getNextUnfinishedLevel, PUZZLE_LEVELS } from '../game/levels';
 import { Difficulty, PageRoute, PersistedState } from '../game/types';
 
 export function DashboardPage({
   state,
   onNavigate,
   onPlayLevel,
+  onPlayDaily,
 }: {
   state: PersistedState;
   onNavigate: (route: PageRoute) => void;
   onPlayLevel: (levelId: string) => void;
+  onPlayDaily: () => void;
 }) {
   const stats = computePlayerStats(state.progress, PUZZLE_LEVELS);
   const achievements = evaluateAchievements(state, PUZZLE_LEVELS, ACHIEVEMENTS);
   const earnedAchievements = achievements.filter((a) => a.earned);
 
-  const nextLevel =
-    PUZZLE_LEVELS.find(
-      (lvl) => state.unlockedLevelNumbers.includes(lvl.number) && !state.progress[lvl.id]?.completed
-    ) ?? PUZZLE_LEVELS[0];
+  const nextLevel = getNextUnfinishedLevel(state.progress, state.unlockedLevelNumbers);
+  const dailyLevel = getDailyBonusLevel(state.unlockedLevelNumbers);
 
-  const difficulties: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
+  const difficulties: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Master'];
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 space-y-8">
       {/* Glass Player Profile Header */}
+      <ScrollReveal>
       <div className="rr-glass-panel rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <PlayerAvatar avatarId={state.profile.avatarId} name={state.profile.username} size="lg" />
@@ -54,6 +57,11 @@ export function DashboardPage({
             <h1 className="text-2xl sm:text-3xl font-bold text-[#102447] dark:text-[#F5F7FF]">
               Welcome back, {state.profile.username}
             </h1>
+            {!state.profile.isAuthenticated && (
+              <p className="mt-1 text-xs text-[#637795] dark:text-[#A6B1C8]">
+                Guest progress is saved only in this browser and does not appear on the global leaderboard.
+              </p>
+            )}
           </div>
         </div>
 
@@ -62,6 +70,7 @@ export function DashboardPage({
           <span>Continue Level {nextLevel.number}</span>
         </GlassButton>
       </div>
+      </ScrollReveal>
 
       {/* Floating Glass KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -71,23 +80,24 @@ export function DashboardPage({
           { label: 'Best Score', value: stats.bestScore.toLocaleString(), tone: 'text-[#118A67] dark:text-[#20C997]' },
           { label: 'Stars Earned', value: `${stats.totalStars} / ${stats.maxStars}`, tone: 'text-[#1769FF] dark:text-[#398BFF]' },
         ].map((kpi, idx) => (
-          <TiltCard
-            key={kpi.label}
-            className="rr-glass-card rounded-3xl p-5 sm:p-6 animate-rr-float-gentle"
-          >
-            <div style={{ animationDelay: `${idx * 0.3}s` }}>
-              <p className="text-xs font-medium text-[#637795] dark:text-[#A6B1C8]">{kpi.label}</p>
-              <p className={`mt-1.5 text-2xl sm:text-3xl font-mono font-bold tabular-nums ${kpi.tone}`}>
-                {kpi.value}
-              </p>
-            </div>
-          </TiltCard>
+          <ScrollReveal key={kpi.label} delay={idx * 0.04} className="flex">
+            <TiltCard
+              className="w-full rr-glass-card rounded-3xl p-5 sm:p-6 animate-rr-float-gentle"
+            >
+              <div style={{ animationDelay: `${idx * 0.3}s` }}>
+                <p className="text-xs font-medium text-[#637795] dark:text-[#A6B1C8]">{kpi.label}</p>
+                <p className={`mt-1.5 text-2xl sm:text-3xl font-mono font-bold tabular-nums ${kpi.tone}`}>
+                  {kpi.value}
+                </p>
+              </div>
+            </TiltCard>
+          </ScrollReveal>
         ))}
       </div>
 
       {/* Main Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 space-y-6">
+        <ScrollReveal delay={0.04} className="lg:col-span-7 space-y-6">
           <TiltCard className="rr-glass-card rounded-3xl p-6 sm:p-7">
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
@@ -140,26 +150,26 @@ export function DashboardPage({
               );
             })}
           </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="lg:col-span-5 space-y-6">
+        <ScrollReveal delay={0.08} className="lg:col-span-5 space-y-6">
           <div className="rounded-3xl bg-gradient-to-br from-[#1769FF] to-[#398BFF] p-6 sm:p-7 text-white shadow-[0_22px_50px_-18px_rgba(23,105,255,0.52)] border border-white/40">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#DCEBFF]">Daily Challenge</span>
+              <span className="text-xs font-semibold text-[#DCEBFF]">Daily Bonus · Level {dailyLevel.number}</span>
               <Zap className="w-4 h-4 text-white" />
             </div>
-            <h2 className="mt-2 text-xl font-bold">{DAILY_CHALLENGE.title}</h2>
-            <p className="mt-1 text-sm text-white/85">{DAILY_CHALLENGE.description}</p>
+            <h2 className="mt-2 text-xl font-bold">{getAnimalStory(dailyLevel).introTitle}</h2>
+            <p className="mt-1 text-sm text-white/85">Selected from your unlocked levels to keep your streak growing.</p>
             <div className="mt-6 flex items-center justify-between">
               <span className="text-xs font-mono tabular-nums text-white/90">
-                {state.progress[DAILY_CHALLENGE.id]?.completed ? 'Cleared today' : `${DAILY_CHALLENGE.basePoints} base pts`}
+                {state.progress[dailyLevel.id]?.completed ? 'Cleared · Replay' : `${dailyLevel.basePoints} base pts`}
               </span>
               <button
                 type="button"
-                onClick={() => onPlayLevel(DAILY_CHALLENGE.id)}
+                onClick={onPlayDaily}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-[#1769FF] bg-white hover:bg-[#F0F7FF] transition-colors cursor-pointer"
               >
-                {state.progress[DAILY_CHALLENGE.id]?.completed ? 'Replay' : 'Play Daily'}
+                {state.progress[dailyLevel.id]?.completed ? 'Replay' : 'Play Daily'}
               </button>
             </div>
           </div>
@@ -195,10 +205,11 @@ export function DashboardPage({
               </div>
             )}
           </div>
-        </div>
+        </ScrollReveal>
       </div>
 
       {/* Quick Access */}
+      <ScrollReveal delay={0.08}>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {[
           { label: 'Levels', route: 'levels' as PageRoute, icon: Compass },
@@ -223,6 +234,7 @@ export function DashboardPage({
           );
         })}
       </div>
+      </ScrollReveal>
     </main>
   );
 }

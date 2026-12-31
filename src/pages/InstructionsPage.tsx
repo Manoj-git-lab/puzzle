@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Play, RotateCcw } from 'lucide-react';
 import { MazeBoard } from '../components/MazeBoard';
+import { ScrollReveal, useInViewport } from '../components/Motion';
 import { GlassButton } from '../components/UI';
 import {
   areOrthogonallyAdjacent,
@@ -14,10 +15,16 @@ import { PageRoute } from '../game/types';
 
 export function InstructionsPage({
   onNavigate,
+  onPlayLevel,
+  canPlay = true,
+  onRequirePlayAccess,
   onTutorialComplete,
   tutorialCompleted,
 }: {
   onNavigate: (route: PageRoute, opts?: { levelId?: string }) => void;
+  onPlayLevel: (levelId: string) => void;
+  canPlay?: boolean;
+  onRequirePlayAccess?: () => void;
   onTutorialComplete: () => void;
   tutorialCompleted: boolean;
 }) {
@@ -31,21 +38,43 @@ export function InstructionsPage({
   const [solved, setSolved] = useState(false);
   const [invalidNode, setInvalidNode] = useState<string | null>(null);
   const [demoStep, setDemoStep] = useState(1);
+  const demoRef = useRef<HTMLElement | null>(null);
+  const invalidTimerRef = useRef<number | null>(null);
+  const demoInView = useInViewport(demoRef);
 
-  // Animated BFS example playback
   useEffect(() => {
+    return () => {
+      if (invalidTimerRef.current !== null) {
+        window.clearTimeout(invalidTimerRef.current);
+        invalidTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Animated BFS example playback (paused when off-screen or tab is hidden)
+  useEffect(() => {
+    if (!demoInView) return;
     const id = window.setInterval(() => {
+      if (document.hidden) return;
       setDemoStep((prev) => (prev >= exampleSolution.length ? 1 : prev + 1));
     }, 850);
     return () => window.clearInterval(id);
-  }, [exampleSolution.length]);
+  }, [exampleSolution.length, demoInView]);
 
   const handleSelectNode = (key: string) => {
+    if (!canPlay) {
+      onRequirePlayAccess?.();
+      return;
+    }
     if (solved) return;
     if (blockedNodes.has(key)) {
       setInvalidNode(key);
       setStatus('Blocked barrier! Red X nodes cannot be entered — route around them.');
-      window.setTimeout(() => setInvalidNode(null), 360);
+      if (invalidTimerRef.current !== null) window.clearTimeout(invalidTimerRef.current);
+      invalidTimerRef.current = window.setTimeout(() => {
+        invalidTimerRef.current = null;
+        setInvalidNode(null);
+      }, 360);
       return;
     }
     const idx = path.indexOf(key);
@@ -58,7 +87,11 @@ export function InstructionsPage({
     if (!areOrthogonallyAdjacent(tail, key)) {
       setInvalidNode(key);
       setStatus('No diagonal or long jumps. Select a node directly up, down, left, or right.');
-      window.setTimeout(() => setInvalidNode(null), 360);
+      if (invalidTimerRef.current !== null) window.clearTimeout(invalidTimerRef.current);
+      invalidTimerRef.current = window.setTimeout(() => {
+        invalidTimerRef.current = null;
+        setInvalidNode(null);
+      }, 360);
       return;
     }
     const next = [...path, key];
@@ -100,7 +133,7 @@ export function InstructionsPage({
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 space-y-10">
-      <div className="max-w-2xl">
+      <ScrollReveal className="max-w-2xl">
         <p className="text-xs font-semibold tracking-wide text-[#1769FF] dark:text-[#398BFF] mb-2">
           Hints &amp; Instructions
         </p>
@@ -110,27 +143,30 @@ export function InstructionsPage({
         <p className="mt-3 text-base text-[#637795] dark:text-[#A6B1C8] leading-relaxed">
           Learn how connected nodes, blocked barriers, sealed corridors, and BFS hints work on a live practice grid before tackling the main campaign.
         </p>
-      </div>
+      </ScrollReveal>
 
       {/* Step-by-step glass cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {steps.map((s) => (
-          <div key={s.num} className="rr-glass-card rounded-3xl p-6">
-            <span className="font-mono text-xs font-bold text-[#1769FF] dark:text-[#398BFF]">
-              {s.num}.
-            </span>
-            <h2 className="mt-2.5 text-base font-bold text-[#102447] dark:text-[#F5F7FF]">
-              {s.title}
-            </h2>
-            <p className="mt-2 text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">
-              {s.body}
-            </p>
-          </div>
+        {steps.map((s, idx) => (
+          <ScrollReveal key={s.num} delay={idx * 0.04} className="flex">
+            <div className="w-full rr-glass-card rounded-3xl p-6">
+              <span className="font-mono text-xs font-bold text-[#1769FF] dark:text-[#398BFF]">
+                {s.num}.
+              </span>
+              <h2 className="mt-2.5 text-base font-bold text-[#102447] dark:text-[#F5F7FF]">
+                {s.title}
+              </h2>
+              <p className="mt-2 text-sm text-[#637795] dark:text-[#A6B1C8] leading-relaxed">
+                {s.body}
+              </p>
+            </div>
+          </ScrollReveal>
         ))}
       </div>
 
       {/* Interactive Tutorial + Animated BFS Example */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <ScrollReveal delay={0.04}>
         <section className="rr-glass-panel rounded-3xl p-6 sm:p-7 space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -149,15 +185,32 @@ export function InstructionsPage({
             )}
           </div>
 
-          <MazeBoard
-            level={TUTORIAL_LEVEL}
-            selectedPath={path}
-            invalidNode={invalidNode}
-            isSuccess={solved}
-            compact
-            showCoords
-            onSelectNode={handleSelectNode}
-          />
+          <div className="relative">
+            <MazeBoard
+              level={TUTORIAL_LEVEL}
+              selectedPath={path}
+              invalidNode={invalidNode}
+              isSuccess={solved}
+              compact
+              showCoords
+              onSelectNode={handleSelectNode}
+            />
+            {!canPlay && (
+              <button
+                type="button"
+                data-testid="practice-board-gate"
+                data-no-fx="true"
+                data-no-ripple="true"
+                aria-label="Start interactive practice board"
+                onClick={() => onRequirePlayAccess?.()}
+                className="absolute inset-0 z-20 rounded-3xl bg-[#F5F9FF]/15 hover:bg-[#1769FF]/8 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#1769FF]"
+              >
+                <span className="rr-glass-modal px-4 py-2 rounded-xl text-xs font-bold text-[#102447] dark:text-[#F5F7FF] shadow-md">
+                  Click to start practicing
+                </span>
+              </button>
+            )}
+          </div>
 
           <p className="text-sm font-medium text-[#102447] dark:text-[#A6B1C8] text-center">
             {status}
@@ -169,6 +222,10 @@ export function InstructionsPage({
               variant="secondary"
               size="sm"
               onClick={() => {
+                if (!canPlay) {
+                  onRequirePlayAccess?.();
+                  return;
+                }
                 setPath([startK]);
                 setSolved(false);
                 setStatus('Board reset. Trace from Start to Finish.');
@@ -181,15 +238,17 @@ export function InstructionsPage({
               type="button"
               variant="primary"
               size="sm"
-              onClick={() => onNavigate('play', { levelId: 'lvl-1' })}
+              onClick={() => onPlayLevel('lvl-1')}
             >
               <Play className="w-4 h-4 fill-current" />
               Start Level 1
             </GlassButton>
           </div>
         </section>
+        </ScrollReveal>
 
-        <section className="rr-glass-panel rounded-3xl p-6 sm:p-7 space-y-5">
+        <ScrollReveal delay={0.08}>
+        <section ref={demoRef} className="rr-glass-panel rounded-3xl p-6 sm:p-7 space-y-5">
           <div>
             <h2 className="text-xl font-bold text-[#102447] dark:text-[#F5F7FF]">
               Animated Shortest-Path Example
@@ -221,6 +280,7 @@ export function InstructionsPage({
             </button>
           </div>
         </section>
+        </ScrollReveal>
       </div>
     </main>
   );

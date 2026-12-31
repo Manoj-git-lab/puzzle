@@ -1,3 +1,5 @@
+import { MASTER_SAMPLE_LEVELS } from './masterSamples';
+import { STAGE1_SAMPLE_LEVELS } from './stage1Samples';
 import { PuzzleLevel } from './types';
 
 export const TUTORIAL_LEVEL: PuzzleLevel = {
@@ -24,7 +26,7 @@ export const TUTORIAL_LEVEL: PuzzleLevel = {
   artwork: 'beginner',
 };
 
-export const PUZZLE_LEVELS: PuzzleLevel[] = [
+export const BASE_PUZZLE_LEVELS: PuzzleLevel[] = [
   // BEGINNER (1–3)
   {
     id: 'lvl-1',
@@ -783,9 +785,15 @@ export const PUZZLE_LEVELS: PuzzleLevel[] = [
   },
 ];
 
+export const PUZZLE_LEVELS: PuzzleLevel[] = [
+  ...BASE_PUZZLE_LEVELS,
+  ...STAGE1_SAMPLE_LEVELS,
+  ...MASTER_SAMPLE_LEVELS,
+];
+
 export const DAILY_CHALLENGE: PuzzleLevel = {
   id: 'daily-1',
-  number: 99,
+  number: 999,
   title: 'Pulse Meridian',
   subtitle: 'Daily bonus route',
   description: 'A fast 6x6 daily dispatch puzzle with extra points and a streak boost.',
@@ -827,3 +835,73 @@ export function getNextCampaignLevel(currentId: string): PuzzleLevel | null {
   if (idx === -1 || idx + 1 >= PUZZLE_LEVELS.length) return null;
   return PUZZLE_LEVELS[idx + 1];
 }
+
+/**
+ * Returns strictly contiguous unlocked campaign level numbers starting at Level 1.
+ * A player starts with ONLY [1] unlocked; Level N unlocks only after Level N-1 is completed.
+ */
+export function computeContiguousUnlockedNumbers(
+  progress: Record<string, { completed?: boolean }>
+): number[] {
+  const unlocked: number[] = [1];
+  const sorted = [...PUZZLE_LEVELS].sort((a, b) => a.number - b.number);
+  for (const lvl of sorted) {
+    if (!unlocked.includes(lvl.number)) break;
+    if (progress[lvl.id]?.completed) {
+      const next = lvl.number + 1;
+      if (sorted.some((c) => c.number === next) && !unlocked.includes(next)) {
+        unlocked.push(next);
+      }
+    } else {
+      break;
+    }
+  }
+  return unlocked;
+}
+
+/** Checks whether a level is strictly unlocked under sequential progression. */
+export function isLevelUnlocked(level: PuzzleLevel, unlockedNumbers: number[]): boolean {
+  if (level.isTutorial) return true;
+  if (level.isDaily) return false;
+  return unlockedNumbers.includes(level.number);
+}
+
+/** Returns the player's next unfinished unlocked campaign level (or the highest unlocked if all done). */
+export function getNextUnfinishedLevel(
+  progress: Record<string, { completed?: boolean }>,
+  unlockedNumbers: number[]
+): PuzzleLevel {
+  const sorted = [...PUZZLE_LEVELS].sort((a, b) => a.number - b.number);
+  const safeUnlocked = unlockedNumbers.includes(1) ? unlockedNumbers : [1, ...unlockedNumbers];
+  const unfinished = sorted.find(
+    (lvl) => safeUnlocked.includes(lvl.number) && !progress[lvl.id]?.completed
+  );
+  if (unfinished) return unfinished;
+  const highestUnlocked = [...sorted]
+    .reverse()
+    .find((lvl) => safeUnlocked.includes(lvl.number));
+  return highestUnlocked ?? sorted[0];
+}
+
+/**
+ * Picks today's Daily Bonus strictly from the player's unlocked campaign levels.
+ * A new player with only Level 1 unlocked always receives Level 1.
+ */
+export function getDailyBonusLevel(
+  unlockedNumbers: number[],
+  dateStr?: string
+): PuzzleLevel {
+  const sorted = [...PUZZLE_LEVELS].sort((a, b) => a.number - b.number);
+  const safeUnlocked = unlockedNumbers.includes(1) ? unlockedNumbers : [1];
+  const pool = sorted.filter((lvl) => safeUnlocked.includes(lvl.number));
+  if (pool.length === 0) return sorted[0];
+  if (pool.length === 1) return pool[0];
+
+  const today = dateStr ?? new Date().toISOString().slice(0, 10);
+  let hash = 0;
+  for (let i = 0; i < today.length; i++) {
+    hash = (hash * 31 + today.charCodeAt(i)) >>> 0;
+  }
+  return pool[hash % pool.length];
+}
+

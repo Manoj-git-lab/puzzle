@@ -63,6 +63,7 @@ interface MazeBoardProps {
   compact?: boolean;
   onSelectNode: (key: string, meta?: { viaDraw?: boolean }) => void;
   onDrawStart?: () => void;
+  onDrawingChange?: (drawing: boolean) => void;
   onDrawObstacle?: (key: string, kind: 'node' | 'edge') => void;
   onDrawRelease?: (reachedEnd: boolean, currentPathLength: number, finalPath: string[]) => void;
   onCheckpointHit?: (key: string) => void;
@@ -70,7 +71,7 @@ interface MazeBoardProps {
   onResume?: () => void;
 }
 
-export function MazeBoard({
+export const MazeBoard = React.memo(function MazeBoard({
   level,
   selectedPath,
   hintNode = null,
@@ -86,6 +87,7 @@ export function MazeBoard({
   compact = false,
   onSelectNode,
   onDrawStart,
+  onDrawingChange,
   onDrawObstacle,
   onDrawRelease,
   onCheckpointHit,
@@ -140,6 +142,13 @@ export function MazeBoard({
   useEffect(() => {
     checkpointsHitRef.current = new Set(checkpointsHit);
   }, [checkpointsHit]);
+
+  useEffect(() => {
+    onDrawingChange?.(isDragging);
+    return () => {
+      if (isDragging) onDrawingChange?.(false);
+    };
+  }, [isDragging, onDrawingChange]);
 
   const story = useMemo(() => getAnimalStory(level), [level]);
   const startK = nodeKey(level.start.row, level.start.col);
@@ -692,13 +701,6 @@ export function MazeBoard({
                 <stop offset="0%" stopColor={isSuccess ? '#20C997' : story.theme.pathStart} />
                 <stop offset="100%" stopColor={isSuccess ? '#398BFF' : story.theme.pathEnd} />
               </linearGradient>
-              <filter id={`rr-glow-blue-${level.id}`} x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="5.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
             {/* Open corridors & red sealed bridge gates */}
@@ -816,11 +818,19 @@ export function MazeBoard({
                   points={polylinePoints}
                   fill="none"
                   stroke={`url(#rr-path-grad-${level.id})`}
-                  strokeWidth="16"
+                  strokeWidth="24"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  opacity="0.34"
-                  filter={`url(#rr-glow-blue-${level.id})`}
+                  opacity="0.16"
+                />
+                <polyline
+                  points={polylinePoints}
+                  fill="none"
+                  stroke={`url(#rr-path-grad-${level.id})`}
+                  strokeWidth="17"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.3"
                 />
                 <polyline
                   points={polylinePoints}
@@ -847,6 +857,7 @@ export function MazeBoard({
 
           {/* Opaque Interactive Node Buttons */}
           <div
+            key={level.id}
             className="absolute inset-0 grid z-20"
             style={{
               gridTemplateColumns: `repeat(${level.cols}, minmax(0, 1fr))`,
@@ -891,7 +902,8 @@ export function MazeBoard({
                   <div
                     key={k}
                     role="gridcell"
-                    className="flex items-center justify-center p-[8%]"
+                    style={{ animationDelay: `${Math.min((r + c) * 16, 140)}ms` }}
+                    className="flex items-center justify-center p-[8%] animate-rr-tile-pop"
                   >
                     <button
                       type="button"
@@ -1066,11 +1078,19 @@ export function MazeBoard({
                     points={freehandSvgPoints}
                     fill="none"
                     stroke="#398BFF"
-                    strokeWidth="16"
+                    strokeWidth="22"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    opacity="0.34"
-                    filter={`url(#rr-glow-blue-${level.id})`}
+                    opacity="0.16"
+                  />
+                  <polyline
+                    points={freehandSvgPoints}
+                    fill="none"
+                    stroke="#398BFF"
+                    strokeWidth="14"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity="0.3"
                   />
                   <polyline
                     points={freehandSvgPoints}
@@ -1178,4 +1198,4 @@ export function MazeBoard({
       </div>
     </div>
   );
-}
+});

@@ -8,6 +8,7 @@ import {
   ScoreBreakdown,
   ValidationResult,
 } from './types';
+import { getPuzzleType, solvePathPuzzle, validatePathPuzzle } from './solvers';
 
 export function nodeKey(row: number, col: number): string {
   return `${row},${col}`;
@@ -88,6 +89,22 @@ export function findShortestPathBFS(
   toKey: string = nodeKey(level.end.row, level.end.col),
   avoidKeys: Set<string> = new Set()
 ): string[] | null {
+  const isDefaultEndpoints =
+    fromKey === nodeKey(level.start.row, level.start.col) &&
+    toKey === nodeKey(level.end.row, level.end.col) &&
+    avoidKeys.size === 0;
+  if (
+    isDefaultEndpoints &&
+    (getPuzzleType(level) !== 'grid' ||
+      (level.keys?.length ?? 0) > 0 ||
+      (level.portals?.length ?? 0) > 0 ||
+      (level.foods?.length ?? 0) > 0 ||
+      (level.guards?.length ?? 0) > 0 ||
+      Boolean(level.ringConfig?.rotations?.length) ||
+      level.moveLimit !== undefined)
+  ) {
+    return solvePathPuzzle(level);
+  }
   if (fromKey === toKey) return [fromKey];
   const { blockedNodes } = buildBlockedSets(level);
   if (blockedNodes.has(fromKey) || blockedNodes.has(toKey)) return null;
@@ -128,6 +145,17 @@ export function findShortestPathBFS(
  * - reaches level.end
  */
 export function validatePath(level: PuzzleLevel, path: string[]): ValidationResult {
+  if (
+    getPuzzleType(level) !== 'grid' ||
+    (level.keys?.length ?? 0) > 0 ||
+    (level.portals?.length ?? 0) > 0 ||
+    (level.foods?.length ?? 0) > 0 ||
+    (level.guards?.length ?? 0) > 0 ||
+    Boolean(level.ringConfig?.rotations?.length) ||
+    level.moveLimit !== undefined
+  ) {
+    return validatePathPuzzle(level, path);
+  }
   const startK = nodeKey(level.start.row, level.start.col);
   const endK = nodeKey(level.end.row, level.end.col);
   const optimal = findShortestPathBFS(level);
@@ -215,6 +243,60 @@ export function getNextHint(
 ): { nextNode: string | null; backtrackTo?: number; message: string; remainingSteps: number } {
   const startK = nodeKey(level.start.row, level.start.col);
   const endK = nodeKey(level.end.row, level.end.col);
+
+  const hasAdvancedRules =
+    getPuzzleType(level) !== 'grid' ||
+    (level.keys?.length ?? 0) > 0 ||
+    (level.portals?.length ?? 0) > 0 ||
+    (level.foods?.length ?? 0) > 0 ||
+    (level.guards?.length ?? 0) > 0 ||
+    Boolean(level.ringConfig?.rotations?.length);
+
+  if (hasAdvancedRules) {
+    const full = solvePathPuzzle(level);
+    if (!full) {
+      return { nextNode: null, message: 'No legal route found for this board.', remainingSteps: 0 };
+    }
+    if (currentPath.length === 0) {
+      return {
+        nextNode: full[0],
+        message: 'Start at the parent animal tile highlighted on the board.',
+        remainingSteps: Math.max(0, full.length - 1),
+      };
+    }
+    const matchesPrefix =
+      currentPath.length <= full.length &&
+      currentPath.every((n, i) => n === full[i]);
+    if (matchesPrefix) {
+      if (currentPath.length === full.length) {
+        return {
+          nextNode: null,
+          message: 'Route complete! Press Check Path to reunite the family.',
+          remainingSteps: 0,
+        };
+      }
+      const nextNode = full[currentPath.length];
+      const rem = full.length - currentPath.length;
+      return {
+        nextNode,
+        message: `Follow the highlighted tile (${nextNode}) — ${rem} step${rem === 1 ? '' : 's'} remain along the optimal route.`,
+        remainingSteps: rem,
+      };
+    }
+    // Diverged: suggest backtracking to longest matching prefix
+    let common = 0;
+    while (common < currentPath.length && common < full.length && currentPath[common] === full[common]) {
+      common += 1;
+    }
+    const nextNode = full[common] ?? full[1] ?? null;
+    const stepsBack = Math.max(1, currentPath.length - common);
+    return {
+      nextNode,
+      backtrackTo: Math.max(0, common - 1),
+      message: `${level.hintNote} (Undo ${stepsBack} step${stepsBack === 1 ? '' : 's'} and step toward ${nextNode}.)`,
+      remainingSteps: Math.max(0, full.length - common),
+    };
+  }
 
   if (currentPath.length === 0) {
     return {
