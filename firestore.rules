@@ -76,7 +76,7 @@ service cloud.firestore {
         && data.uid == request.auth.uid
         && isValidId(data.uid)
         && isBoundedString(data.username, 1, 60)
-        && (!('email' in data) || isBoundedString(data.email, 0, 160))
+        && (!('email' in data) || (isBoundedString(data.email, 0, 160) && (data.email == '' || data.email == request.auth.token.email)))
         && isBoundedString(data.avatarId, 1, 32)
         && data.avatarId.matches('^[a-zA-Z0-9_\\-]+$')
         && (!('bio' in data) || isBoundedString(data.bio, 0, 240))
@@ -86,6 +86,7 @@ service cloud.firestore {
         && data.completedLevels <= data.progressMap.size()
         && isBoundedInt(data.totalPoints, 0, 500000)
         && data.totalPoints <= (data.completedLevels + 1) * 4500
+        && (data.totalPoints == 0 || data.completedLevels > 0 || data.progressMap.size() > 0)
         && isBoundedInt(data.weeklyPoints, 0, 500000)
         && data.weeklyPoints <= data.totalPoints
         && isBoundedInt(data.monthlyPoints, 0, 500000)
@@ -152,6 +153,7 @@ service cloud.firestore {
         && isBoundedInt(data.totalStars, 0, 300)
         && data.totalStars <= data.completedLevels * 3
         && isBoundedString(data.lastRunAt, 0, 40)
+        && (data.totalPoints == 0 || data.completedLevels > 0 || data.lastRunAt.size() > 0)
         && data.updatedAt is timestamp;
     }
 

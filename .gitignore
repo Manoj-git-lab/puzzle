@@ -13,6 +13,16 @@ coverage/
 !.env.example
 *.local
 
+# Service accounts, credentials, and private keys
+*service-account*.json
+*serviceAccount*.json
+*-adminsdk-*.json
+credentials*.json
+google-services.json
+GoogleService-Info.plist
+*.pem
+*.key
+
 # Browser / test artifacts
 .playwright-cli/
 .aistudio/artifacts/
